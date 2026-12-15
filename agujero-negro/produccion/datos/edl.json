@@ -1,0 +1,196 @@
+{
+ "duration": 60.0,
+ "video": [
+  {
+   "src": "<scratch>/clips/v1.mp4",
+   "in": 0.75,
+   "out": 6.04,
+   "speed": 0.867
+  },
+  {
+   "src": "<scratch>/clips/v2.mp4",
+   "in": 0.3,
+   "out": 7.35,
+   "speed": 1.0,
+   "vignette_top": true,
+   "xfade": 0.4,
+   "xfade_type": "fade"
+  },
+  {
+   "src": "<scratch>/clips/v3.mp4",
+   "in": 0.4,
+   "out": 7.6,
+   "speed": 1.0,
+   "zoom": [
+    1.0,
+    1.05
+   ],
+   "xfade": 0.6,
+   "xfade_type": "fade"
+  },
+  {
+   "src": "<scratch>/clips/v4c.mp4",
+   "in": 0.0,
+   "out": 8.8,
+   "speed": 0.9167,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "xfade": 0.5,
+   "xfade_type": "fade"
+  },
+  {
+   "src": "<scratch>/clips/v5.mp4",
+   "in": 0.0,
+   "out": 10.0,
+   "speed": 0.948,
+   "xfade": 0.5,
+   "xfade_type": "fade"
+  },
+  {
+   "src": "<scratch>/clips/v6.mp4",
+   "in": 2.4,
+   "out": 6.2,
+   "speed": 0.487,
+   "xfade": 0.8,
+   "xfade_type": "fade",
+   "zoom": [
+    1.5,
+    2.7
+   ]
+  },
+  {
+   "src": "<scratch>/clips/v7b.mp4",
+   "in": 0.0,
+   "out": 8.04,
+   "speed": 0.8375,
+   "xfade": 0.6,
+   "xfade_type": "fadeblack"
+  },
+  {
+   "src": "<scratch>/clips/v8.mp4",
+   "in": 0.0,
+   "out": 6.04,
+   "speed": 0.975,
+   "xfade": 0.6,
+   "xfade_type": "fade"
+  }
+ ],
+ "voice": [
+  {
+   "src": "<scratch>/vo2/n1.wav",
+   "at": 0.06
+  },
+  {
+   "src": "<scratch>/vo2/n2.wav",
+   "at": 5.96
+  },
+  {
+   "src": "<scratch>/vo2/n3.wav",
+   "at": 12.5
+  },
+  {
+   "src": "<scratch>/vo2/n4.wav",
+   "at": 19.18
+  },
+  {
+   "src": "<scratch>/vo2/n5.wav",
+   "at": 28.26
+  },
+  {
+   "src": "<scratch>/vo2/n6.wav",
+   "at": 38.2
+  },
+  {
+   "src": "<scratch>/vo2/n7.wav",
+   "at": 45.3
+  },
+  {
+   "src": "<scratch>/vo2/n8.wav",
+   "at": 53.32
+  }
+ ],
+ "music": {
+  "src": "<scratch>/music/score_edit.wav",
+  "gain_db": -5,
+  "automation": [
+   {
+    "s": 28.2,
+    "e": 38.1,
+    "gain_db": -6
+   }
+  ]
+ },
+ "sfx": [
+  {
+   "src": "<scratch>/sfx/boom.mp3",
+   "at": 0.0,
+   "dur": 4.3,
+   "gain_db": -2,
+   "fade_out": 1.0
+  },
+  {
+   "src": "<scratch>/sfx/hit_rumble.mp3",
+   "at": 1.6,
+   "dur": 4.0,
+   "gain_db": -9,
+   "lowpass": 300,
+   "fade_out": 1.5
+  },
+  {
+   "src": "<scratch>/sfx/whoosh1.mp3",
+   "at": 5.3,
+   "dur": 3.2,
+   "gain_db": -12,
+   "fade_out": 0.8
+  },
+  {
+   "src": "<scratch>/sfx/riser.mp3",
+   "at": 12.3,
+   "in": 2.5,
+   "dur": 6.6,
+   "gain_db": -15,
+   "fade_in": 1.0,
+   "fade_out": 1.2
+  },
+  {
+   "src": "<scratch>/sfx/clock_slowing.wav",
+   "at": 19.2,
+   "dur": 9.0,
+   "gain_db": -8,
+   "fade_out": 1.5
+  },
+  {
+   "src": "<scratch>/sfx/whoosh2.mp3",
+   "at": 27.6,
+   "dur": 4.3,
+   "gain_db": -12,
+   "fade_out": 1.0
+  },
+  {
+   "src": "<scratch>/sfx/heartbeat.mp3",
+   "at": 38.0,
+   "in": 2.0,
+   "dur": 7.4,
+   "gain_db": -6,
+   "fade_in": 1.2,
+   "fade_out": 1.0
+  },
+  {
+   "src": "<scratch>/sfx/metal.mp3",
+   "at": 45.6,
+   "dur": 7.4,
+   "gain_db": -9,
+   "fade_in": 0.6,
+   "fade_out": 1.0
+  },
+  {
+   "src": "<scratch>/sfx/boom.mp3",
+   "at": 52.5,
+   "dur": 4.3,
+   "gain_db": -3,
+   "fade_out": 2.0
+  }
+ ]
+}
