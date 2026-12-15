@@ -1,0 +1,10 @@
+{"lines": [
+ {"id": "n1", "at": 0.06, "max_pause": 0.45, "keep": {}, "text": "Podrías caer en un agujero negro... y ni siquiera notar cuándo cruzaste el límite."},
+ {"id": "n2", "at": 5.96, "max_pause": 0.35, "keep": {}, "text": "Imagina que te acercas a un monstruo cósmico con cuatro millones de veces la masa del Sol."},
+ {"id": "n3", "at": 12.50, "max_pause": 0.35, "keep": {}, "text": "Su gravedad curva tanto la luz que puedes ver parte del disco que está detrás del propio agujero negro."},
+ {"id": "n4", "at": 19.18, "max_pause": 0.45, "keep": {}, "text": "Para alguien que te observa desde lejos, parecerías moverte cada vez más lento. Tu imagen se volvería más roja... hasta desvanecerse."},
+ {"id": "n5", "at": 28.26, "max_pause": 0.30, "keep": {"1": 0.45, "3": 0.42}, "text": "Pero para ti, el tiempo seguiría pasando normalmente. En un agujero negro tan grande, podrías cruzar el horizonte sin sentir... nada especial."},
+ {"id": "n6", "at": 38.20, "max_pause": 0.40, "keep": {}, "text": "Ahora, ni siquiera la luz puede escapar. Ningún mensaje que envíes volverá a llegar al universo exterior."},
+ {"id": "n7", "at": 45.30, "max_pause": 0.35, "keep": {}, "text": "Más cerca del centro, la gravedad tiraría mucho más fuerte de tus pies que de tu cabeza, estirándote como un espagueti."},
+ {"id": "n8", "at": 53.32, "max_pause": 0.55, "keep": {"1": 0.70}, "text": "¿Y qué ocurre exactamente en el centro? La verdad es que todavía... no lo sabemos."}
+]}

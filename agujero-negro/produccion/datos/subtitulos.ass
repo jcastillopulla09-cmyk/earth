@@ -1,0 +1,63 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+YCbCr Matrix: TV.709
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Montserrat ExtraBold,70,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,0,0,0,0,100,100,1,0,1,3.5,3,5,120,150,0,1
+Style: Title,Montserrat ExtraBold,84,&H004AD5FF,&H004AD5FF,&H00000000,&H96000000,0,0,0,0,100,100,2,0,1,5,4,5,110,150,0,1
+Style: Label,Montserrat SemiBold,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,3,0,1,2,2,7,70,70,0,1
+Style: Final,Montserrat ExtraBold,90,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,0,0,0,0,100,100,1,0,1,5,4,5,110,110,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 1,0:00:00.06,0:00:01.92,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}Podrías {\1c&H00FFFFFF&}caer {\1c&H00FFFFFF&}en {\1c&H00FFFFFF&}un\N{\1c&H004AD5FF&\fscx100\fscy100\t(1060,1180,\fscx106\fscy106)\t(1500,1660,\fscx100\fscy100)}agujero {\1c&H004AD5FF&\fscx100\fscy100\t(1500,1620,\fscx106\fscy106)\t(1880,2040,\fscx100\fscy100)}negro...
+Dialogue: 1,0:00:01.94,0:00:04.28,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}y {\1c&H00FFFFFF&}ni {\1c&H00FFFFFF&}siquiera\N{\1c&H00FFFFFF&}notar {\1c&H00FFFFFF&}cuándo
+Dialogue: 1,0:00:04.30,0:00:05.94,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}cruzaste\N{\1c&H00FFFFFF&}el {\1c&H00FFFFFF&}límite.
+Dialogue: 1,0:00:05.96,0:00:07.58,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}Imagina {\1c&H00FFFFFF&}que\N{\1c&H00FFFFFF&}te {\1c&H00FFFFFF&}acercas {\1c&H00FFFFFF&}a
+Dialogue: 1,0:00:07.60,0:00:09.78,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}un {\1c&H00FFFFFF&}monstruo\N{\1c&H00FFFFFF&}cósmico {\1c&H00FFFFFF&}con {\1c&H00FFFFFF&}cuatro
+Dialogue: 1,0:00:09.80,0:00:11.60,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}millones {\1c&H00FFFFFF&}de\N{\1c&H00FFFFFF&}veces {\1c&H00FFFFFF&}la {\1c&H00FFFFFF&}masa
+Dialogue: 1,0:00:11.62,0:00:12.48,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}del {\1c&H00FFFFFF&}Sol.
+Dialogue: 1,0:00:12.50,0:00:14.60,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}Su {\1c&H004AD5FF&\fscx100\fscy100\t(179,299,\fscx106\fscy106)\t(759,919,\fscx100\fscy100)}gravedad {\1c&H00FFFFFF&}curva\N{\1c&H00FFFFFF&}tanto {\1c&H00FFFFFF&}la {\1c&H004AD5FF&\fscx100\fscy100\t(1880,2000,\fscx106\fscy106)\t(2119,2279,\fscx100\fscy100)}luz
+Dialogue: 1,0:00:14.62,0:00:16.44,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}que {\1c&H00FFFFFF&}puedes {\1c&H00FFFFFF&}ver\N{\1c&H00FFFFFF&}parte {\1c&H00FFFFFF&}del {\1c&H00FFFFFF&}disco
+Dialogue: 1,0:00:16.46,0:00:17.86,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}que {\1c&H00FFFFFF&}está {\1c&H00FFFFFF&}detrás\N{\1c&H00FFFFFF&}del {\1c&H00FFFFFF&}propio
+Dialogue: 1,0:00:17.88,0:00:19.16,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H004AD5FF&\fscx100\fscy100\t(0,120,\fscx106\fscy106)\t(580,740,\fscx100\fscy100)}agujero {\1c&H004AD5FF&\fscx100\fscy100\t(580,700,\fscx106\fscy106)\t(839,999,\fscx100\fscy100)}negro.
+Dialogue: 1,0:00:19.18,0:00:20.40,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}Para {\1c&H00FFFFFF&}alguien\N{\1c&H00FFFFFF&}que {\1c&H00FFFFFF&}te {\1c&H00FFFFFF&}observa
+Dialogue: 1,0:00:20.42,0:00:21.57,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}desde {\1c&H00FFFFFF&}lejos,
+Dialogue: 1,0:00:21.68,0:00:23.18,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}parecerías\N{\1c&H00FFFFFF&}moverte {\1c&H00FFFFFF&}cada {\1c&H00FFFFFF&}vez
+Dialogue: 1,0:00:23.20,0:00:24.27,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}más {\1c&H00FFFFFF&}lento.
+Dialogue: 1,0:00:24.44,0:00:26.78,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}Tu {\1c&H00FFFFFF&}imagen {\1c&H00FFFFFF&}se\N{\1c&H00FFFFFF&}volvería {\1c&H00FFFFFF&}más {\1c&H00FFFFFF&}roja...
+Dialogue: 1,0:00:26.86,0:00:28.28,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}hasta {\1c&H00FFFFFF&}desvanecerse.
+Dialogue: 1,0:00:28.30,0:00:29.38,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}Pero {\1c&H00FFFFFF&}para {\1c&H00FFFFFF&}ti,
+Dialogue: 1,0:00:29.49,0:00:31.88,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}el {\1c&H004AD5FF&\fscx100\fscy100\t(100,220,\fscx106\fscy106)\t(380,540,\fscx100\fscy100)}tiempo {\1c&H00FFFFFF&}seguiría\N{\1c&H00FFFFFF&}pasando {\1c&H00FFFFFF&}normalmente.
+Dialogue: 1,0:00:32.25,0:00:34.27,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}En {\1c&H00FFFFFF&}un {\1c&H004AD5FF&\fscx100\fscy100\t(219,339,\fscx106\fscy106)\t(619,779,\fscx100\fscy100)}agujero\N{\1c&H004AD5FF&\fscx100\fscy100\t(619,739,\fscx106\fscy106)\t(880,1040,\fscx100\fscy100)}negro {\1c&H00FFFFFF&}tan {\1c&H00FFFFFF&}grande,
+Dialogue: 1,0:00:34.29,0:00:35.69,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}podrías {\1c&H00FFFFFF&}cruzar\N{\1c&H00FFFFFF&}el {\1c&H004AD5FF&\fscx100\fscy100\t(880,1000,\fscx106\fscy106)\t(1420,1580,\fscx100\fscy100)}horizonte
+Dialogue: 1,0:00:35.71,0:00:36.88,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}sin {\1c&H00FFFFFF&}sentir...
+Dialogue: 1,0:00:37.09,0:00:38.09,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}nada {\1c&H00FFFFFF&}especial.
+Dialogue: 1,0:00:38.24,0:00:39.04,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}Ahora,
+Dialogue: 1,0:00:39.10,0:00:41.36,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}ni {\1c&H00FFFFFF&}siquiera {\1c&H00FFFFFF&}la\N{\1c&H004AD5FF&\fscx100\fscy100\t(710,830,\fscx106\fscy106)\t(949,1109,\fscx100\fscy100)}luz {\1c&H00FFFFFF&}puede {\1c&H004AD5FF&\fscx100\fscy100\t(1250,1370,\fscx106\fscy106)\t(1839,1999,\fscx100\fscy100)}escapar.
+Dialogue: 1,0:00:41.38,0:00:42.87,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}Ningún {\1c&H00FFFFFF&}mensaje\N{\1c&H00FFFFFF&}que {\1c&H00FFFFFF&}envíes
+Dialogue: 1,0:00:42.89,0:00:45.22,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}volverá {\1c&H00FFFFFF&}a {\1c&H00FFFFFF&}llegar {\1c&H00FFFFFF&}al\N{\1c&H00FFFFFF&}universo {\1c&H00FFFFFF&}exterior.
+Dialogue: 1,0:00:45.30,0:00:46.85,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}Más {\1c&H00FFFFFF&}cerca\N{\1c&H00FFFFFF&}del {\1c&H00FFFFFF&}centro,
+Dialogue: 1,0:00:47.01,0:00:48.45,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}la {\1c&H004AD5FF&\fscx100\fscy100\t(100,220,\fscx106\fscy106)\t(660,820,\fscx100\fscy100)}gravedad\N{\1c&H00FFFFFF&}tiraría {\1c&H00FFFFFF&}mucho
+Dialogue: 1,0:00:48.47,0:00:49.71,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}más {\1c&H00FFFFFF&}fuerte\N{\1c&H00FFFFFF&}de {\1c&H00FFFFFF&}tus {\1c&H00FFFFFF&}pies
+Dialogue: 1,0:00:49.73,0:00:51.26,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}que {\1c&H00FFFFFF&}de {\1c&H00FFFFFF&}tu {\1c&H00FFFFFF&}cabeza,
+Dialogue: 1,0:00:51.34,0:00:53.34,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}estirándote {\1c&H00FFFFFF&}como\N{\1c&H00FFFFFF&}un {\1c&H004AD5FF&\fscx100\fscy100\t(1089,1209,\fscx106\fscy106)\t(1709,1869,\fscx100\fscy100)}espagueti.
+Dialogue: 1,0:00:53.36,0:00:54.33,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}¿Y {\1c&H00FFFFFF&}qué {\1c&H00FFFFFF&}ocurre\N{\1c&H00FFFFFF&}exactamente
+Dialogue: 1,0:00:54.35,0:00:55.66,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}en {\1c&H00FFFFFF&}el {\1c&H00FFFFFF&}centro?
+Dialogue: 1,0:00:55.96,0:00:57.60,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H00FFFFFF&}La {\1c&H00FFFFFF&}verdad {\1c&H00FFFFFF&}es\N{\1c&H00FFFFFF&}que {\1c&H00FFFFFF&}todavía...
+Dialogue: 1,0:00:58.30,0:00:59.48,Sub,,0,0,0,,{\an5\pos(525,1324)\fad(100,60)\fscx96\fscy96\t(0,100,\fscx100\fscy100)}{\1c&H004AD5FF&\fscx100\fscy100\t(0,120,\fscx106\fscy106)\t(190,350,\fscx100\fscy100)}no {\1c&H004AD5FF&\fscx100\fscy100\t(190,310,\fscx106\fscy106)\t(330,490,\fscx100\fscy100)}lo {\1c&H004AD5FF&\fscx100\fscy100\t(330,450,\fscx106\fscy106)\t(730,890,\fscx100\fscy100)}sabemos.
+Dialogue: 2,0:00:00.35,0:00:05.60,Title,,0,0,0,,{\an5\pos(525,451)\fad(140,220)\fscx92\fscy92\t(0,180,\fscx100\fscy100)\t(4850,5250,\fscx104\fscy104)}PODRÍAS NO\NSENTIR NADA
+Dialogue: 2,0:00:09.40,0:00:12.30,Title,,0,0,0,,{\an5\pos(525,451)\fad(140,220)\fscx92\fscy92\t(0,180,\fscx100\fscy100)\t(2500,2900,\fscx104\fscy104)}4 MILLONES\NDE MASAS SOLARES
+Dialogue: 2,0:00:14.40,0:00:18.90,Title,,0,0,0,,{\an5\pos(525,451)\fad(140,220)\fscx92\fscy92\t(0,180,\fscx100\fscy100)\t(4099,4499,\fscx104\fscy104)}LA GRAVEDAD\NCURVA LA LUZ
+Dialogue: 2,0:00:23.00,0:00:28.00,Title,,0,0,0,,{\an5\pos(525,451)\fad(140,220)\fscx92\fscy92\t(0,180,\fscx100\fscy100)\t(4600,5000,\fscx104\fscy104)}EL TIEMPO\NES RELATIVO
+Dialogue: 2,0:00:35.20,0:00:38.00,Title,,0,0,0,,{\an5\pos(525,451)\fad(140,220)\fscx92\fscy92\t(0,180,\fscx100\fscy100)\t(2399,2799,\fscx104\fscy104)}HORIZONTE\NDE SUCESOS
+Dialogue: 2,0:00:40.40,0:00:45.00,Title,,0,0,0,,{\an5\pos(525,451)\fad(140,220)\fscx92\fscy92\t(0,180,\fscx100\fscy100)\t(4200,4600,\fscx104\fscy104)}NO HAY\NESCAPATORIA
+Dialogue: 2,0:00:49.00,0:00:53.90,Title,,0,0,0,,{\an5\pos(525,451)\fad(140,220)\fscx92\fscy92\t(0,180,\fscx100\fscy100)\t(4499,4899,\fscx104\fscy104)}ESPAGUETIZACIÓN
+Dialogue: 2,0:00:57.30,0:01:00.00,Final,,0,0,0,,{\an5\pos(525,451)\fad(140,220)\fscx92\fscy92\t(0,180,\fscx100\fscy100)\t(2300,2700,\fscx104\fscy104)}¿TE ATREVERÍAS\NA ENTRAR?
+Dialogue: 3,0:00:19.20,0:00:28.00,Label,,0,0,0,,{\an7\pos(70,330)\fad(250,250)}Perspectiva del observador distante
+Dialogue: 3,0:00:38.20,0:00:53.90,Label,,0,0,0,,{\an7\pos(70,330)\fad(250,250)}Visualización teórica
