@@ -1,0 +1,6 @@
+out/
+build/
+refs/
+__pycache__/
+cache/
+frames/
