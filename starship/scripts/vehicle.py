@@ -38,23 +38,23 @@ def steel(name, clean=.0, tps=False, dots=(0, 0)):
     grime = n.noise(p, .55, 6, .62)
     fine = n.noise(n.xyz(n.m("MULTIPLY", s, 1.5), 0, n.m("MULTIPLY", z, 60)), 1, 3, .7)   # laminado horizontal
     lum = n.m("ADD", .47, n.m("MULTIPLY", n.m("SUBTRACT", pid, .5), .05))
-    lum = n.m("ADD", lum, n.m("MULTIPLY", n.m("SUBTRACT", streak, .5), .42))
-    lum = n.m("ADD", lum, n.m("MULTIPLY", n.m("SUBTRACT", grime, .5), .50))
+    lum = n.m("ADD", lum, n.m("MULTIPLY", n.m("SUBTRACT", streak, .5), .34))
+    lum = n.m("ADD", lum, n.m("MULTIPLY", n.m("SUBTRACT", grime, .5), .26))
     col = n.new("ShaderNodeCombineColor", {0: n.m("MULTIPLY", lum, 1.03), 1: lum, 2: n.m("MULTIPLY", lum, .945)}).outputs[0]
     col = n.mix(n.m("MULTIPLY", halo, .55), col, (.40, .33, .25))
     col = n.mix(n.m("MULTIPLY", weld_all, .75), col, (.20, .165, .13))
     # chorreado bajo las soldaduras
     drip = n.m("MULTIPLY", n.ss(streak, .50, .66), n.ss(fr, .25, 1, 0, 1))
     col = n.mix(n.m("MULTIPLY", drip, .55), col, (.23, .19, .15))
-    ro = n.m("ADD", .215, n.m("MULTIPLY", n.m("SUBTRACT", pid2, .5), .07))
-    ro = n.m("ADD", ro, n.m("MULTIPLY", n.m("SUBTRACT", smear, .5), .42))
+    ro = n.m("ADD", .165, n.m("MULTIPLY", n.m("SUBTRACT", pid2, .5), .07))
+    ro = n.m("ADD", ro, n.m("MULTIPLY", n.m("SUBTRACT", smear, .5), .26))
     ro = n.m("ADD", ro, n.m("MULTIPLY", n.m("SUBTRACT", fine, .5), .10))
     ro = n.m("ADD", ro, n.m("MULTIPLY", weld_all, .25))
     spot = n.noise(p, 1.7, 3, .5, .4)
     buff = n.m("MULTIPLY", n.ss(spot, .60, .66), n.ss(smear, .40, .62))
-    lum2 = n.m("SUBTRACT", 1, n.m("MULTIPLY", buff, .38))
+    lum2 = n.m("SUBTRACT", 1, n.m("MULTIPLY", buff, .20))
     col = n.mix(1, col, n.new("ShaderNodeCombineColor", {0: lum2, 1: lum2, 2: lum2}), "MULTIPLY")
-    ro = n.m("ADD", ro, n.m("MULTIPLY", buff, .16))
+    ro = n.m("ADD", ro, n.m("MULTIPLY", buff, .09))
     scr = n.noise(n.xyz(n.m("MULTIPLY", s, .5), 3.7, n.m("MULTIPLY", z, 9)), 1, 6, .75, 2.)
     ro = n.m("ADD", ro, n.m("MULTIPLY", n.ss(scr, .62, .70), .12))
     h = n.m("ADD", n.m("MULTIPLY", weld_all, .0045), n.m("MULTIPLY", fine, .0004))
@@ -72,15 +72,15 @@ def steel(name, clean=.0, tps=False, dots=(0, 0)):
     # --- envejecimiento controlado por propiedades del objeto
     soot, heat, frost = (n.attr(k, "OBJECT") for k in ("soot", "heat", "frost"))
     sg = n.attr("sootmap")
-    sf = n.m("MULTIPLY", n.m("MULTIPLY", soot, sg), n.mr(n.m("ADD", streak, n.m("MULTIPLY", grime, .7)), .55, 1.05), clamp=True)
+    sf = n.m("MULTIPLY", n.m("MULTIPLY", soot, sg), n.mr(n.m("ADD", streak, n.m("MULTIPLY", grime, .22)), .38, .82, .12, .9), clamp=True)
     hf = n.m("MULTIPLY", heat, n.ss(n.m("ADD", grime, n.m("MULTIPLY", streak, .6)), .45, 1.0), clamp=True)
     col = n.mix(hf, col, n.ramp(grime, [(.30, (.42, .28, .14)), (.48, (.30, .17, .12)), (.62, (.17, .15, .24)), (.75, (.36, .30, .24))]))
-    col = n.mix(sf, col, (.022, .020, .018))
-    ro = n.fmix(sf, ro, .72)
+    col = n.mix(sf, col, (.050, .043, .036))
+    ro = n.fmix(sf, ro, .48)
     ff = n.m("MULTIPLY", n.m("MULTIPLY", frost, n.attr("frostmap")), n.mr(n.m("ADD", smear, n.m("MULTIPLY", grime, .8)), .74, 1.12), clamp=True)
     col = n.mix(ff, col, (.74, .78, .82))
     ro = n.fmix(ff, ro, .82)
-    metal = n.m("MULTIPLY", n.m("SUBTRACT", 1, ff), n.m("SUBTRACT", 1, n.m("MULTIPLY", sf, .85)))
+    metal = n.m("MULTIPLY", n.m("SUBTRACT", 1, ff), n.m("SUBTRACT", 1, n.m("MULTIPLY", sf, .45)))
     h = n.m("ADD", h, n.m("MULTIPLY", n.m("MULTIPLY", ff, smear), .012))
     if tps:
         t = n.attr("tps")
@@ -260,6 +260,14 @@ def ship_tiles(c, mat, parent):
     C, N, U, S = map(np.concatenate, (C, N, U, S))
     V, F, t1, t2 = hexes(C, N, U, S, rng)
     print("losetas casco:", len(C))
+    B = Batch()
+    for e in edges[1:-1]:
+        zz = np.linspace(e - .17, e + .13, 5); lim = min(float(tile_limit(np.array(e))) - .035, math.pi)
+        th = np.linspace(-lim, lim, 240); rr = np.array([float(ship_r(q)) for q in zz]) + .0415
+        rr[[0, -1]] -= .03
+        Vb = np.stack([rr[:, None] * np.cos(th), rr[:, None] * np.sin(th), np.broadcast_to(zz[:, None], (5, 240))], -1).reshape(-1, 3)
+        B.add(Vb, [[i * 240 + k, i * 240 + k + 1, (i + 1) * 240 + k + 1, (i + 1) * 240 + k] for i in range(4) for k in range(239)])
+    B.out("losetas_juntas", c, mat, True, parent)
     return mesh("losetas_casco", V, F, c, mat, False, parent, {"tid": t1, "tid2": t2})
 
 
@@ -395,7 +403,7 @@ def grid_fin(name, c, mats, parent, az):
     st, dk = mats
     o = empty(name, c, parent, (0, 0, 61.6))
     o.rotation_euler = (0, 0, az)
-    Lr, W, D = 5.3, 4.7, .95                        # radial, ancho, profundidad real (z)
+    Lr, W, D = 5.3, 4.7, .78                        # radial, ancho, profundidad real (z)
     x0 = R + .95
     B = Batch()
     ch = .85                                        # esquinas exteriores achaflanadas
@@ -440,7 +448,7 @@ def chine(B, az, z0, z1, w=.62, d=.42):
     M = rotz(az)
     n0 = B.n
     P = []
-    for z, k in ((z0, .02), (z0 + .5, 1), (z1 - 1.3, 1), (z1, .02)):
+    for z, k in ((z0, .02), (z0 + min(.9, w), 1), (z1 - 7 * d, 1), (z1, .02)):
         for y, e in ((-w / 2, 0), (-w / 2 * .8, 1), (w / 2 * .8, 1), (w / 2, 0)):
             P.append(M @ np.array([math.sqrt(R * R - y * y) - .02 + e * d * k, y, z]))
     F = [[i * 4 + j, i * 4 + j + 1, (i + 1) * 4 + j + 1, (i + 1) * 4 + j] for i in range(3) for j in range(3)]
@@ -458,7 +466,7 @@ def build_materials():
     M["pow"] = simple("raptor_cabezal", (.36, .35, .33), .34, 1., .002, 12, .12)
     M["dark"] = simple("negro_mecanico", (.030, .030, .032), .55, .4, .002, 10, .2)
     M["gun"] = simple("acero_oscuro", (.23, .22, .215), .42, 1., .003, 6, .16)
-    M["fin"] = simple("acero_rejilla", (.33, .315, .30), .40, 1., .003, 5, .16)
+    M["fin"] = simple("acero_rejilla", (.150, .142, .135), .46, 1., .003, 5, .16)
     M["plate"] = simple("placa_motores", (.20, .19, .185), .48, .9, .004, 4, .2)
     return M
 
@@ -649,7 +657,7 @@ def build_ship(M, c):
     for s_ in (-1, 1):                                # puntos de captura de la torre
         g = rotz(math.radians(100) * s_)
         S.path([g @ np.array([R - .1, 0, 37.2]), g @ np.array([R + .55, 0, 37.2])], .16, 24, caps=True)
-        S.box(g @ np.array([R + .05, 0, 37.2]), (.22, .8, .8), g, bevel=.05)
+        S.box(g @ np.array([R + .05, 0, 37.49]), (.22, .8, .8), g, bevel=.05)
     rng = np.random.default_rng(9)
     for k in range(70):
         a, z0 = math.radians(rng.uniform(112, 248)), rng.uniform(1, 37)

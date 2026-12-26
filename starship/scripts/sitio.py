@@ -21,7 +21,7 @@ def mats():
     M["rail"] = simple("riel_apoyo", (.30, .29, .28), .35, 1, .002, 3, .2)
     M["rubber"] = simple("goma", (.022, .022, .022), .8, 0, .003, 4, .2)
     M["glass"] = simple("vidrio_osc", (.02, .025, .03), .08, 0, 0, 3, .1)
-    for k, c in (("red", (.33, .03, .025)), ("blue", (.03, .07, .20)), ("yellow", (.55, .33, .03))):
+    for k, c in (("red", (.13, .025, .02)), ("blue", (.028, .042, .075)), ("yellow", (.42, .27, .05))):
         M[k] = simple("carro_" + k, c, .35, 0, 0, 3, .12)
     m, n, out = material("lampara")
     n.set(out.inputs[0], n.new("ShaderNodeEmission", {0: (1, .93, .8, 1), 1: 14.}))
@@ -200,10 +200,10 @@ def arms(c, M):
             Rb.box(D_, (.62, .16, .55), bevel=.05)          # topes de goma hacia el casco
             B.box((x + .4, sy * (4.72 - PIV[1]) + sy * .22, -.75), (.12, .42, .3), bevel=.01)
         for x in np.arange(.8, ARM_L, 1.6):                 # pasarela con baranda exterior
-            G.path([(x, yo + sy * 1.55, -.2), (x, yo + sy * 1.55, .95)], .026, 6)
-        for hz in (.45, .95):
+            G.path([(x, yo + sy * 1.55, -1.15), (x, yo + sy * 1.55, 0)], .026, 6)
+        for hz in (-.5, 0.):
             G.path([(.8, yo + sy * 1.55, hz), (ARM_L - .4, yo + sy * 1.55, hz)], .026, 6)
-        G.box((ARM_L / 2, yo + sy * 1.15, -.18), (ARM_L - .8, .85, .05))
+        G.box((ARM_L / 2, yo + sy * 1.15, -1.13), (ARM_L - .8, .85, .05))
         for k in range(3):
             G.path([(.2, yo + sy * (.2 + k * .2), -.12), (ARM_L * .95, yo + sy * (.2 + k * .2), -.12)], .05, 8)
         for x in (4, 9, 14, 19):
@@ -310,8 +310,11 @@ def vehicle_mesh(B, W, Gl, p, az, kind="pickup"):
     q = rotz(az)
     T = lambda v: q @ np.asarray(v, float) + np.asarray(p, float)
     if kind == "pickup":
-        B.box(T((0, 0, .78)), (5.6, 1.95, .62), q, .14); B.box(T((.25, 0, 1.42)), (2.3, 1.72, .72), q, .22)
-        Gl.box(T((.25, 0, 1.45)), (2.36, 1.58, .42), q, .1); Gl.box(T((.25, 0, 1.45)), (2.0, 1.76, .40), q, .1)
+        B.box(T((0, 0, .72)), (5.7, 1.92, .46), q, .10); B.box(T((2.05, 0, .98)), (1.55, 1.86, .42), q, .16)
+        B.box(T((.45, 0, 1.66)), (1.75, 1.52, .12), q, .05); B.box(T((.45, 0, 1.05)), (2.3, 1.90, .40), q, .06)
+        Gl.box(T((.45, 0, 1.38)), (2.10, 1.58, .58), q, .20)
+        for s in (-1, 1): B.box(T((-1.75, s * .90, 1.02)), (2.1, .10, .46), q, .03)
+        B.box(T((-2.80, 0, 1.02)), (.08, 1.85, .46), q, .03); W.box(T((2.82, 0, .58)), (.12, 1.8, .26), q, .04); W.box(T((-1.75, 0, .97)), (2.0, 1.72, .06), q)
         ax, r = (1.75, -1.75), .40
     elif kind == "van":
         B.box(T((0, 0, 1.45)), (6.2, 2.1, 2.0), q, .25); Gl.box(T((2.3, 0, 1.85)), (1.75, 2.0, .7), q, .1)
@@ -403,7 +406,7 @@ def grass_patch(c, root, rng, cx, cy, rad, n, h=.55, wd=.011):
     dens = np.sin(P[:, 0] * .11 + 2 * np.sin(P[:, 1] * .05)) + np.cos(P[:, 1] * .13) + rng.normal(0, .8, n)
     P = P[(dens > -.4) & (P[:, 1] < SHORE - 45) & (np.abs(P[:, 0] + 60) > 6) & (np.abs(P[:, 1] + 85) > 6)]
     P = P[~((np.abs(P[:, 0] + 10) < 62) & (np.abs(P[:, 1]) < 67))]
-    m, k = len(P), 9
+    m, k = len(P), 14
     a = rng.random((m, k)) * TAU
     H = h * rng.uniform(.45, 1.35, (m, k)) * rng.uniform(.6, 1.3, (m, 1))
     lean = rng.uniform(.15, .75, (m, k)) * H

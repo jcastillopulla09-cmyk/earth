@@ -41,10 +41,12 @@ def compose(grass=None):
 
 FAR=(0,-120,620,110000,.6,.05)
 SH={
- "conjunto":dict(c=(440,-1000,7),t=(-7,0,82),l=385,sun=(27,-125),grass=[(425,-965,45,16000),FAR],arms=(ZP+30,26),frost=.5,e=-.3),
+ "conjunto":dict(c=(440,-1000,7),t=(-7,0,82),l=385,sun=(27,-125),grass=[(0,-420,330,90000,.55,.016),FAR],arms=(ZP+30,26),frost=.5,e=-.3),
  "motores":dict(c=(4.2,-7.4,ZP-10.2),t=(-.05,.1,ZP+.55),l=36,sun=(16,-62),fill=7000,hide=['PLATAFORMA','TORRE','CARRO'],e=.7,grass=[FAR]),
  "losetas":dict(c=(14,-19,ZP+100),t=(.2,-1.0,ZP+111.6),l=50,sun=(34,-95),arms=(ZP+30,26),grass=[FAR]),
- "torre":dict(c=(235,-330,ZP+72),t=(-4.5,0,ZP+91),l=235,sun=(27,-125),catch=True,grass=[FAR]),
+ "torre":dict(c=(40,-47,ZP+121),t=(-3.2,-1,ZP+92),l=42,sun=(27,-125),catch=True,grass=[FAR]),
+ "apoyo":dict(c=(26,-24,ZP+101),t=(1,-5.6,ZP+98.4),l=85,sun=(27,-125),catch=True),
+ "torre_lejos":dict(c=(235,-330,ZP+72),t=(-4.5,0,ZP+91),l=235,sun=(27,-125),catch=True,grass=[FAR]),
  "acero":dict(c=(-34,-52,ZP+92),t=(-1,0,ZP+93),l=70,sun=(27,-125),arms=(ZP+30,26),grass=[FAR],hide=['TORRE']),
 }
 if __name__=='__main__':
