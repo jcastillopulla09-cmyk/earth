@@ -17,7 +17,7 @@ def subs():
     o.sort(key=lambda b:b[0])
     return [(a,min(b,o[i+1][0]) if i+1<len(o) else b,w) for i,(a,b,w) in enumerate(o)]
 SUB=subs(); lim=lambda s:s.strip('.,:;').lower()
-def suby(t): return 1430
+def suby(t): return 1455
 def subtitulo(cv,t,k0):
     for a,b,ws in SUB:
         if a<=t<b:
@@ -30,8 +30,8 @@ def reloj(cv,s,k): puttext(cv,text([(s,BLANCO)],44,b'Bold',2),70,262,k*.95,left=
 def poner(im,t,cnt,k0=1.):
     cv=im.astype(f32)/255
     k=fade(t,-.12,3.72,.14,.30)
-    if k>0: s=1.0+.02*t/4; puttext(cv,text([('VOLVIÓ',BLANCO)],132),540,300,k,s); puttext(cv,text([('ENTERO',NARANJA)],132),540,432,k,s)
-    k=fade(t,4.55,7.3)
+    if k>0: puttext(cv,text([('VOLVIÓ ',BLANCO),('ENTERO',NARANJA)],106),530,292,k,1.0+.02*t/4)
+    k=fade(t,4.5,6.62,.25,.15)
     if k>0: puttext(cv,text([('TEXAS · 21 DIC 2026',BLANCO)],52,b'Bold',2),70,262,k,left=True)
     k=fade(t,13.5,16.5)
     if k>0: reloj(cv,'T+00:02:20',k)

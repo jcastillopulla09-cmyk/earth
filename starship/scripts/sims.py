@@ -10,19 +10,21 @@ def run(n,N,srcf,kw,turb=(20,14),pre=0,sub=1):
         for q in range(sub): S.step(1/30/sub,srcf((i+q/sub)/30),**kw)
         if i>=0: save(f'{D}/{i:03d}.z',*S.dump())
         if i%20==0: print(n,i,round(time.time()-t0,1),flush=True)
+_rp=np.random.default_rng(77).random((40,400))
+def pul(k,t,f=7.): u=t*f+50; i=int(u); a=u-i; r=_rp[k%40]; return .30+1.45*(r[i%400]*(1-a)+r[(i+1)%400]*a)
 def lanz(t):
     """t=0 encendido; despegue en t=2.35."""
     r=[]; e=min(1,max(0,t+.1)/.45); w=np.sin
     for s in(-1,1):
         for k in range(3):
-            a=(k-1)*.34+.20*w(t*5.1+k*2+s); v=58+16*w(t*11+k*1.7+s*2); r.append([4.5*(k-1)+1.5*w(t*7+k),s*24,3.5,4.2,6,3.6,v*np.sin(a),s*v*np.cos(a),9+10*abs(w(t*6.1+k+s)),7.5*e,1.15*e,10,.75,k*3.1+s])
+            a=(k-1)*.34+.20*w(t*5.1+k*2+s); v=58+16*w(t*11+k*1.7+s*2); r.append([4.5*(k-1)+1.5*w(t*7+k),s*24,3.5,4.2,6,3.6,v*np.sin(a),s*v*np.cos(a),9+10*abs(w(t*6.1+k+s)),8.5*e*pul(k+3*(s>0),t),1.25*e*(.5+.6*pul(k+9,t)),10,1.1,k*3.1+s])
     h=max(0,t-2.35); k2=min(1,h/.5)*np.exp(-max(0,h-1.6)*.8)       # al subir, el chorro golpea la mesa y abre en anillo
     if k2>.02:
-        for k in range(10): a=k/10*2*np.pi+.3; v=42+10*w(t*9+k*2.3); r.append([15*np.cos(a),15*np.sin(a),4,6,6,4,v*np.cos(a),v*np.sin(a),7,5.*k2,1.2*k2,8,.7,k*1.7])
+        for k in range(10): a=k/10*2*np.pi+.3; v=42+10*w(t*9+k*2.3); r.append([15*np.cos(a),15*np.sin(a),4,6,6,4,v*np.cos(a),v*np.sin(a),7,6.*k2*pul(k+12,t),1.3*k2,8,1.,k*1.7])
     return r
 def motor(t):
     r=[]; w=np.sin
-    for k in range(12): a=k/12*2*np.pi+.2; e=min(1,max(0,t-.02*k)/.35); v=17+6*w(t*8+k*2.1); r.append([8.6*np.cos(a),8.6*np.sin(a),0.,2.6,2.6,1.6,v*.75*np.cos(a),v*.75*np.sin(a),v*(.75+.35*w(k*2.3)),6.5*e,1.*e,9,.8,k*1.3])
+    for k in range(12): a=k/12*2*np.pi+.2; e=min(1,max(0,t-.02*k)/.35); v=17+6*w(t*8+k*2.1); r.append([8.6*np.cos(a),8.6*np.sin(a),0.,2.6,2.6,1.6,v*.75*np.cos(a),v*.75*np.sin(a),v*(.75+.35*w(k*2.3)),7.*e*pul(k+20,t,9.),1.*e,9,1.,k*1.3])
     return r
 def cap(tc,k0,m):
     def f(t):
@@ -34,7 +36,7 @@ def cap(tc,k0,m):
     return f
 if __name__=='__main__':
     n=sys.argv[1]
-    if n=='lanz': run(n,135,lanz,dict(buoy=17,conf=.38,wind=(3,2),damp=.10,diss=.03,cool=.38),turb=(26,15))
-    if n=='motor': run(n,80,motor,dict(buoy=9,conf=.30,wind=(1,1),damp=.10,diss=.12,cool=.5),turb=(26,4))
-    if n=='capb': run(n,215,cap(2.55,1.,'b'),dict(buoy=6,conf=.30,wind=(3.2,2.),damp=.25,diss=.16,cool=.4),turb=(14,10))
-    if n=='caps': run(n,235,cap(1.75,.75,'s'),dict(buoy=6,conf=.30,wind=(3.2,2.),damp=.25,diss=.16,cool=.4),turb=(14,10))
+    if n=='lanz': run(n,135,lanz,dict(buoy=20,conf=.95,wind=(3,2),damp=.08,diss=.03,cool=.34),turb=(75,15))
+    if n=='motor': run(n,80,motor,dict(buoy=9,conf=.8,wind=(1,1),damp=.10,diss=.12,cool=.5),turb=(45,4))
+    if n=='capb': run(n,215,cap(2.55,1.,'b'),dict(buoy=6,conf=.7,wind=(3.2,2.),damp=.22,diss=.16,cool=.4),turb=(30,10))
+    if n=='caps': run(n,235,cap(1.75,.75,'s'),dict(buoy=6,conf=.7,wind=(3.2,2.),damp=.22,diss=.16,cool=.4),turb=(30,10))
