@@ -44,13 +44,13 @@ for i in range(int(T/bt)):
 pad=filt(pad,2500,'low'); mu=pad*.95+arp*env([(0,.5),(4,.35),(9,.9),(13,.2),(17,.5),(25,1),(25.6,.25),(32,.45),(36,.8),(43,1.2),(46,.8),(50,.2)])[:,None]+bas+dr+br_
 def riser(d): q=sec(d); return filt(nz(len(q)),[500,5000],'band')*(q/d)**3*.35
 def hit(): q=sec(3.2); return np.sin(2*np.pi*(38*q+30*(1-np.exp(-q*14))/14))*np.exp(-q*1.5)+.25*filt(nz(len(q)),1400,'low')*np.exp(-q*5)
-for a,g in((0,.55),(T_:=P.CUT['B1'],.35),(9.2,.45),(13.05,.6),(25.35,.35),(36,.4),(43.15,.95)): put(mu,hit(),a,g)
+for a,g in((0,.55),(T_:=P.CUT['B1'],.35),(9.2,.45),(13.05,.45),(14.16,.75),(25.35,.35),(36,.4),(43.15,.95)): put(mu,hit(),a,g)
 for a,d in((2.5,1.5),(11.3,1.7),(34.3,1.7),(41.2,1.9)): put(mu,riser(d),a,.5)
 ir=rng.standard_normal((int(2.8*SR),2))*np.exp(-np.arange(int(2.8*SR))/SR*2.3)[:,None]; ir=filt(ir,[180,5200],'band'); ir/=np.sqrt((ir**2).sum(0)); rv=lambda x,k:x+k*np.stack([fftconvolve(x[:,c],ir[:,c])[:N] for c in(0,1)],1)
 mu=rv(mu,.45)*L[:,None]
 # ---- cohete: retumbo + rugido + chisporroteo (onda de presion asimetrica, como en grabaciones reales)
 w2=lambda:rng.standard_normal((N,2)); sub=filt(w2(),75,'low',2); sub/=sub.std(); mid=filt(w2(),[70,520],'band',1); mid/=mid.std(); b0=filt(w2(),[45,900],'band',1); b0/=b0.std(); crk=np.exp(1.25*b0); crk-=crk.mean(); crk=filt(crk,[90,5200],'band',1); crk/=crk.std(); crk*=np.clip(.55+wob(.045,.45),.05,2)[:,None]
-RU=env([(0,.50),(2,.80),(3.8,1.),(4.15,.10),(6.6,.03),(7.08,.02),(7.14,.45),(7.5,.75),(7.95,1.),(9.2,1.),(9.25,.72),(10.4,.95),(11.3,.88),(12.6,.55),(13,.05),(13.9,.06),(14.1,.32),(16.6,.20),(17,.04),(19.72,.04),(19.82,.70),(22,.75),(25.25,.85),(25.42,.05),(26.2,0),(38.5,0),(38.62,.70),(40.4,.70),(42.95,.90),(43.15,.05),(43.8,0),(50,0)])
+RU=env([(0,.50),(2,.80),(3.8,1.),(4.15,.10),(6.6,.03),(7.08,.02),(7.14,.45),(7.5,.75),(7.95,1.),(9.2,1.),(9.25,.72),(10.4,.95),(11.3,.88),(12.6,.55),(13,.20),(13.3,.22),(13.5,.20),(13.68,.07),(14.08,.06),(14.2,.52),(14.6,.44),(15.4,.34),(15.5,.24),(16.6,.18),(17,.04),(19.72,.04),(19.82,.70),(22,.75),(25.25,.85),(25.42,.05),(26.2,0),(38.5,0),(38.62,.70),(40.4,.70),(42.95,.90),(43.15,.05),(43.8,0),(50,0)])
 air=env([(0,1),(12.9,1),(13.2,.18),(17,.18),(17.4,1),(50,1)]); fl=1+wob(.07,.15); dist=env([(0,1),(6.5,.4),(7,1),(9.2,1),(9.3,.62),(12.9,.5),(17,.6),(40,.6),(43,.95),(50,1)])
 fx=(sub*.17+mid*.10*air[:,None]+crk*.13*(air*dist)[:,None])*(RU*fl)[:,None]
 # ---- aire, viento, costa
@@ -72,6 +72,8 @@ def creak(d): q=sec(d); u=np.arange(0,d,.05); f=96+22*np.sin(2*np.pi*.8*q)+10*np
 def servo(d,f0,f1): q=sec(d); f=np.linspace(f0,f1,len(q)); p=2*np.pi*np.cumsum(f)/SR; return (np.sin(p)+.5*np.sin(2.01*p)+.25*np.sin(3.98*p)+.25*filt(nz(len(q)),[600,3000],'band'))*np.minimum(1,np.minimum(q,d-q)/.12)
 for a in(25.33,43.08): put(mc,metal(118,2.4),a,.15,-.3); put(mc,metal(151,2.),a+.09,.12,.3); put(mc,metal(203,1.4),a+.21,.05,.1); put(mc,taiko(44,1.3),a,.60); put(mc,filt(creak(1.3),1200,'low'),a+.35,.05); put(mc,filt(creak(.9),900,'low'),a+1.3,.025)
 for a in(22.7,40.7): put(mc,servo(2.4,72,104),a,.030); put(mc,filt(nz(int(2.4*SR)),[900,2600],'band')*np.sin(np.pi*sec(2.4)/2.4),a,.016)
+put(mc,metal(88,1.8),14.42,.13); put(mc,metal(132,1.2),14.47,.08,.2); put(mc,filt(creak(.7),1000,'low'),14.5,.05)
+q=sec(1.5); put(mc,filt(nz(len(q)),[500,6000],'band')*np.exp(-q*2.6)*np.minimum(1,q/.02),14.15,.10)
 put(mc,servo(.62,210,330),26.95,.030,.1); put(mc,metal(420,.5),27.52,.030,.1)
 for i in range(P.NSAT): a=P.sat_t0(i); q=sec(.09); put(mc,np.sin(2*np.pi*(760+i*9)*q)*np.exp(-q*70)+.7*filt(nz(len(q)),[900,4200],'band')*np.exp(-q*60),a,.036,.15); q=sec(.16); put(mc,filt(nz(len(q)),[300,1100],'band')*np.sin(np.pi*q/.16),a+.02,.020,-.1)
 hs=filt(w2(),[1800,8000],'band'); hs/=hs.std(); mc+=hs*env([(0,0),(6.55,0),(6.7,.020),(7.1,.03),(7.3,0),(25.38,0),(25.5,.050),(27,.006),(27.2,0),(43.05,0),(43.2,.050),(45.5,.0),(50,0)])[:,None]
