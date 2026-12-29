@@ -250,12 +250,12 @@ def sD1(t):
     img=shimmer(img,t,.5,sc=1.8); k=1-ease(17.0,17.5,t); al,sh=veil(t,.92*k,9,(-60,-1500),.42,1.5); img=img*(1-al)+np.float32([1.6,1.68,1.8])*sh*al; img=blur(img,2.2*float(ss(17.55,17.7,t)*(1-ss(17.75,18.1,t)))); return mblur(img,shake(t+1/30,6.)-shake(t,6.)),dict(expo=.92+.0*I)
 def sD2(t):
     img,M,p=tower_scene(t,True); k=ease(26.5,27.0,t)
-    if k>0: al,sh=veil(t,.95*k,13,(500,-500),.5,1.7); img=img*(1-al)+np.float32([1.6,1.6,1.62])*sh*al
+    if k>0: al,sh=veil(t,1.02*k,13,(420,-420),1.15,3.4); img=img*(1-al)+np.float32([1.6,1.6,1.62])*sh*al
     return img,dict(expo=.75,con=.34,sat=1.22)
 def sE(t):
     C=cam_e(t); s_=shake(t,2.2); S=np.float32([[1,0,s_[0]],[0,1,s_[1]]]); C2=object.__new__(Cam); C2.__dict__.update(C.__dict__); C2.cx+=s_[0]; C2.cy+=s_[1]; U=-DN_E; ax=earth_axes(U,cam_e(30.).f,.34,.40,60,adv=16*(t-27)); img=up(earth(earth_cam(C2,U,215).scaled(.6),SUN_E,*ax,expo=.36,clouds_=.42),W,H); el=full(E(f'orb_{int(np.clip(round(t*30),804,963)):04d}',4),.8,S); img=over(img,el)
     k=1-ease(27.0,27.45,t)
-    if k>0: al,sh=veil(t,.95*k,13,(500,-500),.5,1.7); img=img*(1-al)+np.float32([1.45,1.5,1.6])*sh*al
+    if k>0: al,sh=veil(t,1.02*k,13,(420,-420),1.15,3.4); img=img*(1-al)+np.float32([1.45,1.5,1.6])*sh*al
     img=sunflare(img,C2,U,ease(31.0,31.9,t),t); cnt=sum(1 for i in range(NSAT) if t>=sat_t0(i)+.12); return img,dict(expo=1.,cnt=cnt,streak=.25)
 def sunflare(img,C,U,k,t,col=(1.2,1.0,.85)):
     if k<=0: return img
