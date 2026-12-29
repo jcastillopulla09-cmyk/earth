@@ -146,6 +146,7 @@ def tower_scene(t,B):
     if a<=0: el=elem('capb' if B else 'caps',t,*lh,2,lambda T:CTP,mf,72.3 if B else 52.1,.75,M)
     else:
         fl_=lh[1]; el0=E(f"{'capb' if B else 'caps'}_{fl_:04d}",4); pv=CTP.pr((0,0,CZ)); th=math.radians(p['sway']); R=np.float32([[math.cos(th),-math.sin(th),0],[math.sin(th),math.cos(th),0]]); s0=(booster_d2 if B else ship_g2)(fl_/30)['p'][2]-base[2]; R[:,2]=pv[:2]-R[:,:2]@pv[:2]+np.array([0,s0*13.6]); A=cat(cat(M,R),[[1/.75,0,0],[0,1/.75,0]]); el=cv2.warpAffine(el0,np.float32(A),(W,H),flags=cv2.INTER_CUBIC)
+    if not B: el=el.copy(); c_=el[...,:3]; sa=np.clip((c_[...,:1]-c_[...,2:3])/np.maximum(c_.max(2,keepdims=True),1e-3)*2.2,0,1); el[...,:3]=c_*(1-sa*(1-np.float32([.60,.67,.88])))
     img=over(img,el); near=warp(E(f'{L_}an_{an}'),Mc); near=near.copy()
     if on>.01: near[...,:3]+=fm*near[...,3:4]
     img=over(img,near); img=over(img,sm[1])
@@ -348,13 +349,13 @@ def dirt(img,t):
     g=cv2.resize(cv2.GaussianBlur(cv2.resize(img,(W//8,H//8),interpolation=cv2.INTER_AREA),(0,0),22),(W,H)); return img*(1-.10*_h['dirt'])+g*_h['dirt']*.22
 def sG1(t):
     C=cam_g1(t); p=belly(t); s_=shake(t,5.5)+vib(t,1.2+2.2*(t>38.55)); S=np.float32([[1,0,s_[0]],[0,1,s_[1]]]); C2=object.__new__(Cam); C2.__dict__.update(C.__dict__); C2.cx+=s_[0]; C2.cy+=s_[1]; u=(t-36)/4.5; img=skyp('g1',t,-90+170*u,-150+290*u)
-    Cc=object.__new__(Cam); Cc.__dict__.update(C2.__dict__); Cc.c=np.array([0,0,0.]); Cc.F=C2.F*.55; Cc.cy=C2.cy+ -520*u+200; Cc.cx=C2.cx+130*u; img=over(img,cloudlayer(Cc,1800,2250,.50,.010,1/210.,(420,60),10,sv(13,-118),reach=9000,sun_c=(3.5,2.35,1.55),sky=(.62,.64,.82),ground=(.36,.33,.34))); M=R4(p['bank'],'X')@R4(p['ang'],'Y')@T4(0,0,-24); I=float(ss(38.55,38.8,t)); el=full(E(f'vol_{int(np.clip(round(t*30),1074,1216)):04d}',4),.8,S); hz=None
+    Cc=object.__new__(Cam); Cc.__dict__.update(C2.__dict__); Cc.c=np.array([0,0,0.]); Cc.F=C2.F*.55; Cc.cy=C2.cy+ -520*u+200; Cc.cx=C2.cx+130*u; img=over(img,cloudlayer(Cc,1800,2250,.50,.010,1/210.,(420,60),10,sv(13,-118),reach=9000,sun_c=(3.5,2.35,1.55),sky=(.62,.64,.82),ground=(.36,.33,.34))); M=R4(p['bank'],'X')@R4(p['ang'],'Y')@T4(0,0,-24); I=float(ss(38.55,38.8,t)); el=full(E(f'vol_{int(np.clip(round(t*30),1074,1216)):04d}',4),.8,S); el=el.copy(); c_=el[...,:3]; l_=c_.mean(2,keepdims=True)/np.maximum(el[...,3:4],.02); sa=np.clip((c_[...,:1]-c_[...,2:3])/np.maximum(c_.max(2,keepdims=True),1e-3)*3.,0,1); el[...,:3]=c_*(1-sa*(1-np.float32([.325,.375,.505])*(.55+1.3*np.clip(l_/.55,0,1)))); hz=None
     if I>0: fl=plumes(jets(M,ES[:3],lerp(8,62,I),2.3*I,r=.76,fl=.2,t=t,ap=1.6,far=.30*I,fr=2.0),C2,t); img=img+fl; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),20); hz=cv2.resize(np.clip(g*2,0,1),(W,H))
     if hz is not None: img=shimmer(img,t,2.6,hz)
     img=over(img,el)
     img=shimmer(img,t,.5,sc=1.8); a0=1-ease(36.0,36.35,t)
     if a0>0: ak,sh=veil(t,.80*a0,17,(300,-900),.5,1.6); img=img*(1-ak)+np.float32([1.5,1.58,1.7])*sh*ak
-    return mblur(img,shake(t+1/30,5.5)-shake(t,5.5)),dict(expo=.95)
+    return mblur(img,shake(t+1/30,5.5)-shake(t,5.5)),dict(expo=.98,con=.22,sat=1.12)
 def sG2(t):
     img,M,p=tower_scene(t,False); k=ease(45.2,48.0,t)
     if k>0: oc=warp(E('t_ocaso'),M,border=cv2.BORDER_REFLECT_101)[...,:3]; img=img*(1-k)+oc*k*1.0; img=shimmer(img,t,.3,sc=1.6)*1. if False else img; img=beacons(img,M,t,k)
