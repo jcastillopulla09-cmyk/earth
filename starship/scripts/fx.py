@@ -49,8 +49,8 @@ def flame(cv,p,w,L,ang,t,k=1.,spread=.5,dia=0.,kind='mar',seed=0):
     sp=1+spread*v; nx=u*26+seed*97; nv=v*L*.42-t*2100
     turb=samp(N1,nx,nv*.55+seed*31); t2=samp(N2,nx*1.9+300,nv*1.2)
     uu=u+turb*(.10+.38*v)*(.6 if kind=='vac' else 1); r=np.abs(uu)/sp
-    fade=(1-v)**(1.15 if kind!='vac' else 1.8)*smooth(v,0,.012)
-    core=np.exp(-(r/.50)**2)*np.exp(-v*2.3); body=np.exp(-(r/.95)**2)*(.78+.22*t2)*fade; edge=np.exp(-((r-.85)/.40)**2)*fade
+    fin=smooth(1-v,0,.45); fade=(1-v)**(1.15 if kind!='vac' else 1.8)*smooth(v,0,.012)*(.4+.6*fin)
+    core=np.exp(-(r/.50)**2)*np.exp(-v*2.3)*fin; body=np.exp(-(r/.95)**2)*(.78+.22*t2)*fade; edge=np.exp(-((r-.85)/.40)**2)*fade
     d=0
     if dia>0: d=dia*np.clip(np.cos(v*L/(w*2.1)*np.pi*2/1.35),0,1)**3*np.exp(-(r/.42)**2)*np.exp(-v*L/(w*9))
     if kind=='vac': I=body[...,None]*np.array([.95,.66,.55],f32)*.42+core[...,None]*np.array([1.2,1.05,1.],f32)*.8+edge[...,None]*np.array([.6,.30,.36],f32)*.22

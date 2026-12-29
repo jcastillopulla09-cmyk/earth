@@ -94,34 +94,35 @@ def g_plasma():
     sh.location.z=0; wear(sh,heat=.25); show('s'); cam((-2.6,7.0,21.5),(1.0,6.0,6.2),19)
     space((-.7,.3,.6),1.6,(.03,.05,.10),.012); shot('pla_frio',1080,1920,40,True,e=.3)
     space((.9,.25,-.12),7.,(.10,.03,.09),.03); SUN[0].data.color=(1,.42,.36); SUN[0].data.angle=.9; shot('pla_calor',1080,1920,40,True,{'hinge':[(0,4.6,.6),(0,4.6,13),(0,7.9,.6),(0,7.9,8)]}); nosun()
-def g_giro(par,step=1):
+def g_giro(par,step=1,solo=None,R=1080,sp=16):
     """Panza -> vertical: 46 poses reales con alerones en movimiento."""
-    sol(30,-125); wear(sh,soot=.2,heat=.25); show('s'); cam((60,-900,-260),(0,0,0),470); base={n:O[n].matrix_local.copy() for n in('ALERON_TRAS_I','ALERON_TRAS_D','ALERON_DEL_I','ALERON_DEL_D')}
+    sol(30,-125); wear(sh,soot=.14,heat=.12); show('s'); cam((150,-690,-590),(0,0,0),470); bpy.context.view_layer.update(); base={n:O[n].matrix_basis.copy() for n in('ALERON_TRAS_I','ALERON_TRAS_D','ALERON_DEL_I','ALERON_DEL_D')}
     N=46
     for i in range(N):
-        if i%2!=par: continue
+        if (i%2!=par) if solo is None else (i not in solo): continue
         u=i/(N-1); a=math.radians(90)*(1-u*u*(3-2*u)); a+=math.radians(7)*math.sin(u*math.pi*1.0)*-(u>.5)
         # panza (+X) hacia el suelo: rotar alrededor de Y para que +X apunte a -Z
         R_=Matrix.Rotation(a,4,'Y'); R0=Matrix.Rotation(math.radians(18)*(1),4,'Z')
         sh.matrix_world=R_@Matrix.Translation((0,0,-24))
         for n,m in base.items():
             sd=1 if n.endswith('I') else -1; f=(28 if 'DEL' in n else 34)+10*math.sin(i*.55+(0 if 'DEL' in n else 1.6)+sd*.5); f=f*(1-.55*u)
-            O[n].matrix_local=m@Matrix.Rotation(-sd*-math.radians(f),4,'Z')
+            O[n].matrix_basis=m@Matrix.Rotation(-sd*-math.radians(f),4,'Z')
         bpy.context.view_layer.update()
-        shot(f'giro_{i:02d}',1080,1080,16,True,{'base':[list(sh.matrix_world@Vector((0,0,0)))],'top':[list(sh.matrix_world@Vector((0,0,52.1)))],'eng':eng('S_motor',sh)})
+        shot(f'giro_{i:02d}',R,R,sp,True,{'base':[list(sh.matrix_world@Vector((0,0,0)))],'top':[list(sh.matrix_world@Vector((0,0,52.1)))],'eng':eng('S_motor',sh)})
+GZ,GL=ZP+89,104
 def g_gancho(par):
-    cam((36,-40,3),(-1.5,0,ZP+72),25); sol(30,-150); sitio.pose_arms(CZ,9); wear(sh,soot=.22,heat=.22)
+    cam((48,-88,4),(-1.2,0,GZ),GL); sol(32,-100); sitio.pose_arms(CZ,9); wear(sh,soot=.22,heat=.22)
     if par==0: show('env','torre','mesa','car','af'); shot('gan_fondo',1080,1920,28,False)
     else: show('an'); shot('gan_brazo',1080,1920,24,True)
     show('s')
     for i in range(0,41):
         if i%2!=par: continue
-        u=i/40; z=SB+5+70*(1-u)**1.55; sh.location.z=z; sh.rotation_euler.z=0; bpy.context.view_layer.update()
+        u=i/40; z=SB+3.5+26*(1-u)**1.5; sh.location.z=z; sh.rotation_euler.z=0; bpy.context.view_layer.update()
         shot(f'gan_{i:02d}',1080,1920,14,True,{'base':[(0,0,z)],'top':[(0,0,z+52.1)],'eng':eng('S_motor',sh)},crop=crop_of(BOX(sh,z-1,z+53,8),1080,1920,10))
 def g_nave():
     capcam(); sol(27,-125); sh.location.z=SB; wear(sh,soot=.22,heat=.22); show('s'); bpy.context.view_layer.update()
     shot('cap_ship_v2',W,H,28,True,{'base':[(0,0,SB)],'top':[(0,0,SB+52.1)],'eng':eng('S_motor',sh)})
-JOBS={'a':[lambda:g_gancho(0),lambda:g_giro(0)],'b':[lambda:g_nave(),lambda:g_gancho(1),lambda:g_giro(1)],'0':[lambda:g_capturas(),lambda:g_general(),lambda:g_motores(),lambda:g_gancho(0),lambda:g_giro(0)],'1':[lambda:g_ascenso(),lambda:g_espacio(),lambda:g_plasma(),lambda:g_ocaso(),lambda:g_gancho(1),lambda:g_giro(1)]}
+JOBS={'a':[lambda:g_giro(0)],'b':[lambda:g_giro(1)],'0':[lambda:g_capturas(),lambda:g_general(),lambda:g_motores(),lambda:g_gancho(0),lambda:g_giro(0)],'1':[lambda:g_ascenso(),lambda:g_espacio(),lambda:g_plasma(),lambda:g_ocaso(),lambda:g_gancho(1),lambda:g_giro(1)]}
 if __name__=='__main__':
     haze_on()
     for j in JOBS[sys.argv[1]]:

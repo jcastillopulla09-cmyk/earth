@@ -35,15 +35,15 @@ def sims():
     sim('cap_s',450,800,240,src_catch(s[0]/3,lambda i:s[1]/3,30,82,yg/3),ground=yg/3+4,lift=.03)
 # ================= escenas (devuelven lienzo BGR float)
 def esc_A(t):
-    u=min(t/4,1); f=lambda q:75.8+5+70*(1-q)**1.55; i=min(40,int(round(u*40))); q=(f(u)-f(i/40)); a=meta(f'gan_{i:02d}'); a2=meta(f'gan_{min(40,i+1):02d}' if i<40 else 'gan_39'); w=1 if i<40 else -1
+    u=min(t/4,1); f=lambda q:75.8+3.5+26*(1-q)**1.5; i=min(40,int(round(u*40))); q=(f(u)-f(i/40)); a=meta(f'gan_{i:02d}'); a2=meta(f'gan_{min(40,i+1):02d}' if i<40 else 'gan_39'); w=1 if i<40 else -1
     b0,b1=np.array(a['base'][0][:2]),np.array(a2['base'][0][:2]); fr=(f(i/40)-f(u))/((f(i/40)-f(min(40,i+1)/40)) or 1) if i<40 else 0
     d0=a['base'][0][2]; d1=a2['base'][0][2]; dst=lerp(b0,b1,fr); sc=d0/lerp(d0,d1,fr)
     sx,sy=shake(t,3.5); vx,vy=vib(t,1.0+3.2*u); z=1.04+.03*u; S=aff((540,960),(540+sx+vx,960+sy+vy),z)
     cv=np.zeros((H,W,3),f32); place(cv,el('gan_fondo'),S); M=S.copy(); E0=aff(b0,dst,sc); M=np.float32((np.vstack([S,[0,0,1]])@np.vstack([E0,[0,0,1]]))[:2])
-    e=[apply(M,p) for p in a['eng'][:6:2]] ; bp,tp=apply(M,a['base'][0]),apply(M,a['top'][0]); dr=(bp-tp)/np.hypot(*(bp-tp)); ang=-math.degrees(math.atan2(dr[0],dr[1])); hw=np.hypot(*(np.array(a['eng'][1][:2])-np.array(a['eng'][3][:2])))/2*sc*z
+    e=[apply(M,p) for p in a['eng'][:3]] ; bp,tp=apply(M,a['base'][0]),apply(M,a['top'][0]); dr=(bp-tp)/np.hypot(*(bp-tp)); ang=-math.degrees(math.atan2(dr[0],dr[1])); pm=21.*sc*z; hw=pm*1.9
     place(cv,el(f'gan_{i:02d}'),M,light=glowmap(bp,hw*5,(1.0,.95,1.05),1.5)); c=np.mean(e,0)
-    for j,p in enumerate(e): flame(cv,p,hw*.27,hw*9.5,ang+(j-1)*1.2,t,.95,1.6,.55,seed=j)
-    flame(cv,c+dr*hw*.4,hw*.8,hw*15,ang,t,.55,1.7,seed=5); glow(cv,c,hw*2.2,(1.1,.95,.95),.55); glow(cv,c,hw*6,(.65,.5,.62),.22)
+    for j,p in enumerate(e): flame(cv,p,pm*.60,pm*30,ang+(j-1)*1.0,t,.85,1.1,.75,seed=j)
+    flame(cv,c+dr*pm*.6,pm*1.5,pm*44,ang,t,.60,1.0,.2,seed=5); glow(cv,c,pm*2.2,(1.1,.98,.98),.5); glow(cv,c,pm*9,(.65,.5,.62),.16)
     place(cv,el('gan_brazo'),S,light=glowmap(c,hw*7,(1,.9,1.),1.1))
     heat(cv,c,hw*3,hw*10,t,3.5); k=smooth(t,3.25,4.0)
     if k>0: glow(cv,c,160+1500*k**1.6,(1.12,1.12,1.2),3.2*k)
@@ -51,7 +51,7 @@ def esc_A(t):
 SEC=[(30,33,4.30),(20,30,4.55),(0,20,4.85)]
 def esc_B1(t):
     q=t-4; sx,sy=shake(t,3); vx,vy=vib(t,.6+7*smooth(t,4.5,5.4)); S=aff((540,900),(540+sx+vx,960+sy+vy),1.10+.05*q); m=meta('mot_frio'); P=[apply(S,p) for p in m['eng']]
-    cv=np.zeros((H,W,3),f32); place(cv,el('mot_frio'),S); cv*=.80
+    cv=np.zeros((H,W,3),f32); place(cv,el('mot_frio'),S); cv[:]=np.clip(cv,0,1)**.86*.86+.012
     on=[]
     for j,p in enumerate(P):
         # orden real del modelo: 3 centro, 10 medio, 20 fuera
@@ -66,12 +66,15 @@ def esc_B1(t):
     for j in sorted(range(33),key=lambda j:P[j][1]):
         k=on[j]
         if k<=0: continue
-        p=P[j]; r=58*S[0,0]; d=(p-ctr)*.10; flame(cv,p+(0,4),r*.62,r*(6+5*tot),-d[0]*.09,t+j*.13,.42*min(k,1.6),.9,.35,seed=j); glow(cv,p,r*.62,(1.25,1.12,1.10),.85*k,.62); glow(cv,p,r*1.7,(.75,.48,.55),.16*k)
-    if tot>0: glow(cv,ctr+(0,60),620,(.75,.62,.72),.42*tot); heat(cv,ctr,460,900,t,6*tot)
+        p=P[j]; r=58*S[0,0]; d=(p-ctr)*.10; flame(cv,p+(0,4),r*.50,r*(6+6*tot),-d[0]*.09,t+j*.13,(.40-.19*tot)*min(k,1.5),.55,.5,seed=j); glow(cv,p,r*.50,(1.2,1.12,1.10),(.80-.25*tot)*k,.62); glow(cv,p,r*1.5,(.75,.42,.52),(.14-.09*tot)*k)
+    if tot>0: glow(cv,ctr+(0,60),620,(.62,.46,.60),.16*tot); heat(cv,ctr,460,900,t,6*tot)
     k=smooth(t,5.35,6.35)
     if k>0:
-        for s,(o,sd) in enumerate(((0,1),(330,4))):
-            c,a=clouds(o+t*14,-t*150+o,2.4,.28+.65*k,1.1,sd); g=smooth(YY/H,1.15-1.45*k,1.5-1.3*k)[...,None]; a=np.clip(a*g*1.6,0,1); cv=cv*(1-a)+a*(c*(.94,.96,1.0)+np.array([.10,.16,.26],f32)*(1-k)*.8)
+        r=np.random.default_rng(21); ps=[]
+        for n in range(64):
+            q_=r.random(6); te=5.30+n*.0125; a_=t-te
+            if a_>0: rad=lerp(110,330,1-math.exp(-a_*1.6))*(.7+.6*q_[0]); ps.append((q_[1]*1300-110+(q_[2]-.5)*200*a_,2230-(1500+900*q_[3])*a_**.9,rad,q_[4]*500*a_+n*6,q_[5]*50,.95))
+        lm=glowmap(ctr+(0,120),520,(.30,.46,.72),.42); puffs(cv,ps,1.,light=lm)
         cv=cv*(1-k**3)+k**3*np.array([.93,.945,.95],f32)
     if t<4.5: cv+=np.array([1.12,1.12,1.2],f32)*(1-smooth(t,4.0,4.42))**1.5*1.2
     return cv
@@ -178,7 +181,7 @@ def captura(t,kind):
     if kk>0: heat(cv,nb,70*z,520*z,t,2.6); glow(cv,nb+(0,40),150*z,(.45,.42,.55),.12*kk,1.6)
     Ms=np.float32((np.vstack([S,[0,0,1]])@np.array([[3,0,0],[0,3,0],[0,0,1.]]))[:2]); s=smoke('cap_b' if B else 'cap_s',(t-ti)*30); g0=apply(S,(b0[0],meta('cap_dia')['eje'][0][1])); oversmoke(cv,s,Ms,.45*(1-smooth(a,.5,4))); puffs(cv,vapor(t,g0[0],g0[1]+10*z,PXM*z,tc-2.6,tc+.05,46,34,2.2,1.6,10.5,11 if B else 12,tau=1.4,fadeT=6.5,al=.62),1.,light=glowmap((nb[0],g0[1]-20),150*z,(.25,.42,.75),.5*kk),tint=(.97,.985,1.) if t<46 else lerp(np.array([.97,.985,1.]),np.array([.62,.72,.92]),float(smooth(t,45.9,47.5))))
     return cv,S,z
-SL=[0,2,4]
+SL=[0,1,2]
 def esc_D2(t):
     return captura(t,'b')[0]
 def esc_E(t):
@@ -194,7 +197,7 @@ def esc_E(t):
     place(cv,el('orb_ship'),S,gain=1.25,light=mv+.0)
     k=smooth(t,31.0,32.15)      # el Sol asoma en el borde -> primer plasma
     if k>0:
-        p=(905,1010); glow(cv,p,30+40*k,(1.2,1.2,1.25),1.6*k); glow(cv,p,130+900*k**2,(.62,.72,1.10),1.0*k+.9*k**3); glow(cv,p,900*k+50,(.9,.9,1.),.35*k,.035)
+        p=(640,950); glow(cv,p,30+40*k,(1.2,1.2,1.25),1.6*k); glow(cv,p,130+900*k**2,(.62,.72,1.10),1.0*k+.9*k**3); glow(cv,p,900*k+50,(.9,.9,1.),.35*k,.035)
         w=smooth(t,31.7,32.2); cv=cv*(1-.55*w)+w*np.array([.62,.50,1.05],f32)*.9
     return cv,cnt
 def esc_F(t):
@@ -218,7 +221,9 @@ def esc_F(t):
     return cv
 def esc_G1(t):
     q=t-35.8; ig=smooth(t,37.55,37.8); u=smooth(t,37.7,40.1); i=u*45 if t>37.7 else 0; vx,vy=vib(t,1.+2.2*ig+4*math.exp(-((t-40.4)/.1)**2)); sx,sy=shake(t,13); cv=sky((.66,.42,.24),(.90,.77,.62))
-    c,a=clouds(q*18,q*165+300,2.0,.36,1.4,7); a*=.88; cv=cv*(1-a)+c*a; n=int(round(i)); w0=0; m=meta(f'giro_{n:02d}'); wob=2.6*math.sin(q*3.1)*(1-u); z=1.22-.06*q*0+.10*smooth(t,35.8,38); S=aff((540,540),(540+sx+vx,860+sy+vy),z,wob)
+    c,a=clouds(q*18,q*165+300,2.0,.36,1.4,7); a*=.88; cv=cv*(1-a)+c*a; i=i+(4+4*math.sin((t-35.8)*3.3-1.2))*float(1-smooth(t,37.45,38.1)); n=int(np.clip(round(i),0,45)); m=meta(f'giro_{n:02d}'); wob=2.2*math.sin(q*3.1)*(1-u); z=1.08+.09*smooth(t,35.8,38); S=aff((540,540),(530+sx*.7+vx,860+sy+vy),z,wob)
+    fr=i-n; n1=int(np.clip(n+(1 if fr>0 else -1),0,45)); m1=meta(f'giro_{n1:02d}'); g=lambda mm,k:np.array(mm[k][0][:2]); P0,P1=g(m,'base'),g(m,'top'); Q0=lerp(P0,g(m1,'base'),abs(fr)); Q1=lerp(P1,g(m1,'top'),abs(fr))   # giro continuo entre poses
+    va,vb=P1-P0,Q1-Q0; S=np.float32((np.vstack([S,[0,0,1]])@np.vstack([aff(P0,Q0,np.hypot(*vb)/np.hypot(*va),math.degrees(math.atan2(vb[1],vb[0])-math.atan2(va[1],va[0]))),[0,0,1]]))[:2])
     E_=[apply(S,m['eng'][j]) for j in SL]; b,tp=apply(S,m['base'][0]),apply(S,m['top'][0]); d=(b-tp); d=d/np.hypot(*d); an=-math.degrees(math.atan2(d[0],d[1])); px=np.hypot(*(np.array(m['base'][0][:2])-np.array(m['top'][0][:2])))/52*z; px=max(px,9)
     if ig>0:
         for j,p in enumerate(E_): flame(cv,p,px*.85,px*34,an+(j-1)*1.2-7*math.sin(u*math.pi),t+j*.2,.95*ig,.7,.7,seed=j)
@@ -232,7 +237,7 @@ def esc_G1(t):
     return cv
 def esc_GH(t):
     cv,S,z=captura(t,'s'); k=smooth(t,45.9,47.5)
-    if k>0: o=np.zeros_like(cv); place(o,el('cap_ocaso'),S); cv=cv*(1-k)+o*k
+    if k>0: o=np.zeros_like(cv); place(o,el('cap_ocaso'),S); o=np.clip(o,0,1)**1.28*np.array([.86,.92,.98],f32); cv=cv*(1-k)+o*k
     if k>0: glow(cv,(880,1010),300,(.10,.28,.55),.32*k); glow(cv,(880,1010),900,(.10,.20,.38),.16*k)
     return cv
 # ================= montaje
@@ -282,7 +287,7 @@ def fade(t,a,b,i=.25,o=.25): return float(smooth(t,a,a+i)*(1-smooth(t,b-o,b)))
 def reloj(cv,txt,k): 
     puttext(cv,text([(txt,BLANCO)],44,b'Bold',2),70,262,k*.95,left=True)
 def textos(cv,t,cnt):
-    k=fade(t,.12,3.75,.22,.35)
+    k=fade(t,-.12,3.75,.14,.35)
     if k>0: puttext(cv,text([('VOLVIÓ',BLANCO)],132),540,300,k,1.0+.02*t/4); puttext(cv,text([('ENTERO',NARANJA)],132),540,432,k,1.0+.02*t/4)
     k=fade(t,6.7,9.9)
     if k>0: puttext(cv,text([('TEXAS · 21 DIC 2026',BLANCO)],52,b'Bold',2),70,262,k,left=True)
@@ -297,7 +302,7 @@ def textos(cv,t,cnt):
     k=fade(t,43.45,46.3,.3,.5)
     if k>0: puttext(cv,text([('PRIMERA VEZ',BLANCO)],100),540,385,k,.96+.04*float(smooth(t,43.45,43.8))); puttext(cv,text([('EN LA HISTORIA',NARANJA)],100),540,490,k,.96+.04*float(smooth(t,43.45,43.8)))
     k=float(smooth(t,46.7,47.3))
-    if k>0: puttext(cv,text([('Bitácora de Jairo',BLANCO)],86),540,330,k); puttext(cv,text([('@bitacora_de_jairo',NARANJA)],50,b'Bold'),540,425,k); puttext(cv,text([('Animación ilustrativa',BLANCO)],28,b'Medium'),540,1470,k*.9)
+    if k>0: puttext(cv,text([('Bitácora de Jairo',NARANJA)],86),540,330,k); puttext(cv,text([('@bitacora_de_jairo',BLANCO)],50,b'Bold'),540,425,k); puttext(cv,text([('Animación ilustrativa',BLANCO)],32,b'Medium'),540,1470,k*.9)
 VIG=(1-.24*np.clip((np.hypot((XX-540)/760,(YY-960)/1220)),0,1.3)**2.6)[...,None].astype(f32)
 def cuadro(t):
     cv,cnt=imagen(t); cv=cv.astype(f32); bloom(cv,.30,.88); cv*=VIG
