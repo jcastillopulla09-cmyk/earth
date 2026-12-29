@@ -243,7 +243,7 @@ def esquirlas(img,t,C,t0,z,n=150,vmax=30.,warm=.25,seed=9,size=.10):
             an=ph+w_*.4*d; u=np.array([math.cos(an),math.sin(an)])*s; w=np.array([-u[1],u[0]])*el*max(.12,fl); c=(p[:2]+q[:2])/2; poly=(np.array([c-u-w,c+u*.8-w*.6,c+u+w,c-u*.5+w*1.1])*8).astype(np.int32); cv2.fillConvexPoly(o,poly,col,cv2.LINE_AA,3); cv2.fillConvexPoly(a,poly,1.,cv2.LINE_AA,3)
     a=np.clip(a,0,1)[...,None]*.9; return img*(1-a)+o
 def sC(t):
-    C=cam_c(t); near=C_A-1e-6<=t<C_B; p=sep(t); hs,d=p['hs'],p['d']; fk=1+.10*math.sin(t*71)+.08*math.sin(t*43+1); I=float(ss(-.32,-.10,hs))*fk
+    C=cam_c(t); near=C_A-1e-6<=t<C_B; p=sep(t); hs,d=p['hs'],p['d']; fk=1+.03*math.sin(t*71)+.03*math.sin(t*43+1); I=float(ss(-.32,-.10,hs))*fk
     s_=shake(t,3.2 if near else 4.)+vib(t,(.6+7*I*math.exp(-max(0,hs)*1.5)) if near else 1.+2.4*(t<13.6)); S=np.float32([[1,0,s_[0]],[0,1,s_[1]]]); C2=object.__new__(Cam); C2.__dict__.update(C.__dict__); C2.cx+=s_[0]; C2.cy+=s_[1]
     U=-DN_C; c=earth_cam(C2,U,74); ax=earth_axes(U,cam_cw(15.).f,.34,.34,30,adv=9*(t-13)); img=up(earth(c.scaled(.6),SUN_C,*ax,expo=.25,clouds_=.42),W,H); bM=bmat(t); zz=72.3+d*.45; nv=T4(0,0,zz); lo,hi,st,sc=(420,463,1,.9) if near else (390,418,2,.75) if t<C_A else (464,512,2,.75)
     sb=elem('sepb',t,lo,hi,st,cam_cc if near else cam_cw,bmat,72.3,sc,S); sn=elem('seps',t,lo,hi,st,cam_cc if near else cam_cw,lambda T:T4(0,0,72.3+sep(T)['d']*.45),52.1,sc,S); f_=.34 if near else .45
