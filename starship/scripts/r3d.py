@@ -83,7 +83,7 @@ SQ=.75
 frames=lambda a,b_,st=1:[f for i,f in enumerate(range(round(a*30),round(b_*30)+1,st)) if i%STEP==OFF]
 def day(): sky(*P.SUN_D,dust=.34,cirrus=.55,cum=.55 if NEWB else 0.); stills.haze(19000.,(1.10,1.22,1.27))
 def dorada():
-    e_,a_=map(math.radians,P.SUN_G); sun((math.cos(e_)*math.cos(a_),math.cos(e_)*math.sin(a_),math.sin(e_)),8.5,.010,(1,.62,.34)); sky(*P.SUN_G,st=.125,dust=1.,cirrus=.85,cum=1.05,sol=2.4,cal=.82); stills.haze(17000.,(.98,.74,.58))
+    e_,a_=map(math.radians,P.SUN_G); sun((math.cos(e_)*math.cos(a_),math.cos(e_)*math.sin(a_),math.sin(e_)),8.5,.010,(1,.62,.34)); sky(*P.SUN_G,st=.125,dust=1.,cirrus=1.25 if JOB=='gancho' else .85,cum=.22 if JOB=='gancho' else 1.05,sol=2.4,cal=.82); stills.haze(17000.,(.98,.74,.58))
 def trucks_near(lights=0.):
     r=nrm_(np.array([.809,.588,0])); q=np.array([math.cos(P.AZT),math.sin(P.AZT),0])*104; out=[]
     for i,k in enumerate((-13.6,-10.2,-6.4,-3.0,.6,4.1,8.6,12.2)): p=q+r*k; out.append(X.truck(f'CTN{i}',c,None,XM,(p[0],p[1],.12),P.AZT+math.radians((70,68,73,250,69,71,66,252)[i]),i in(2,6),lights))
@@ -158,7 +158,7 @@ def cap(j):
 def j_capb(): cap('b')
 def j_caps(): cap('s')
 def j_gancho():
-    day(); C=P.cam_a(); vehicle.set_wear(sh,soot=.22,heat=.22); X.pose_arms(P.CZ,9)
+    dorada(); C=P.cam_a(); vehicle.set_wear(sh,soot=.22,heat=.22); X.pose_arms(P.CZ,9)
     if OFF==0:
         show(kids('ENTORNO')+TOR()+CAR()); rnd('a_fon',C,18,False)
         for a in(6,7,8,9,10): X.pose_arms(P.CZ,a); show(AF(),(),TOR()+CAR()); rnd(f'a_af_{a}',C,12,True); show(AN(),(),TOR()+CAR()); rnd(f'a_an_{a}',C,12,True)

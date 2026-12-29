@@ -158,7 +158,7 @@ def sA(t):
     img=warp(E('a_fon'),M,border=cv2.BORDER_REFLECT_101)[...,:3]; d_=min((6,7,8,9,10),key=lambda x:abs(x-deg_a(t))); I=1+.10*math.sin(t*41)*math.sin(t*17)
     zz=[80,95,112]; i=0 if z<95 else 1; a=np.clip((z-zz[i])/(zz[i+1]-zz[i]),0,1); M2=M.copy(); M2[:,:2]*=2; fm=(warp(E(f'a_f_{zz[i]}'),M2)[...,:3]*(1-a)+warp(E(f'a_f_{zz[i+1]}'),M2)[...,:3]*a)*.12*I
     img=over(img,warp(E(f'a_af_{d_}'),M))+fm; Mv=pose((0,0,z),ti,ro,zc=25); fl=plumes(jets(Mv,ES[:3],44,2.3*I,r=.74,fl=.16,t=t,far=.30,fr=1.9),C,t)
-    img=img+fl; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),22); img=shimmer(img,t,1.7,cv2.resize(np.clip(g*2.0,0,1),(W,H))); el=elem('a_nav',t,0,120,2,lambda T:C0,lambda T:(lambda z_,ti_,ro_:pose((0,0,z_),ti_,ro_,zc=25))(*ship_a(T)),52.1,.85,M); img=over(img,el)
+    img=img+fl; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),22); img=shimmer(img,t,1.7,cv2.resize(np.clip(g*2.0,0,1),(W,H))); el=elem('a_nav',t,0,120,2,lambda T:C0,lambda T:(lambda z_,ti_,ro_:pose((0,0,z_),ti_,ro_,zc=25))(*ship_a(T)),52.1,.85,M); c_=el[...,:3]; sa=np.clip((c_[...,:1]-c_[...,2:3])/np.maximum(c_.max(2,keepdims=True),1e-3)*2.2,0,1)*np.clip(1.4-c_.mean(2,keepdims=True)/np.maximum(el[...,3:4],.05)*2.2,0,1); el=np.concatenate([c_*(1-sa*(1-np.float32([.62,.69,.90]))),el[...,3:4]],2); img=over(img,el)
     nr=warp(E(f'a_an_{d_}'),M).copy(); nr[...,:3]+=fm*nr[...,3:4]; img=over(img,nr)
     img=blur(img,2.6*(1-ease(0,.45,t))); k=ease(3.66,4.0,t); o=C.pr((0,0,z-3)); Y,X=np.mgrid[0:H,0:W].astype(np.float32); q=np.sqrt((X-o[0])**2+(.8*(Y-o[1]))**2); img=img*(1+.6*k)+np.float32([1.0,.84,.66])*((9*k*np.exp(-q/(60+900*k*k))+4.5*np.clip(k*1.25-.25,0,1)**2)[...,None]); return img,dict(expo=1-.10*ease(0,.5,t))
 def sB0(t):
