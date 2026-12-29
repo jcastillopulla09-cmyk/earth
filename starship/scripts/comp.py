@@ -87,13 +87,13 @@ rj=np.random.default_rng(5).random(64)*9
 def jets(M,eng,L_,I,r=.62,ty=0,ap=1.5,dia=1.,col=(1,.93,.86),far=0.,fr=4.,fl=0.,t=0.):
     ax=-M[:3,2]; q=xf(M,eng); fk=lambda i:1+fl*math.sin(t*61+i*7.1)*.5+fl*math.sin(t*37+i*3.3)*.5
     o=[[*p,*ax,r,L_*(1+.10*math.sin(t*23+i*2.2)),I*fk(i),ty,rj[i%64],ap,dia,*col] for i,p in enumerate(q)]
-    if far>0: c=q.mean(0); o.append([*(c+ax*1.5),*ax,fr,L_*2.1,far,2,3.3,1.25,0,1.1,.86,.66])
+    if far>0: c=q.mean(0); o.append([*(c+ax*1.5),*ax,fr,L_*2.1,far,2,3.3,1.25,0,1.25,.74,.44])
     return o
 def plh(pl,C,t,f=.5,**k): return cv2.resize(plumes(pl,C.scaled(f),t,**k),(C.W,C.H),interpolation=cv2.INTER_CUBIC).clip(0)
 def firepos(M,n=4,L_=34,I=1.,col=(1.,.62,.34),off=2.): return [(*(M[:3,3]-M[:3,2]*(off+(k+.4)*L_/n)),2.5,*(np.float32(col)*I*(1.25-.5*k/n)/n)) for k in range(n)]
 # ------------------------------------------------ plano de torre (placa comun de 2200 x 3911)
 CTP=cam_t(); DT=float(np.linalg.norm(CTP.c-np.array([0,0,80.])))
-SUNV=sv(*SUN_D); SC,SKY,GRD=(2.55,2.38,2.12),(.46,.56,.76),(.20,.21,.15)
+SUNV=sv(*SUN_D); SC,SKY,GRD=(2.35,2.20,1.98),(.40,.49,.66),(.18,.18,.14)
 def view(cx,cy,k,t,amp=2.6,v=0.):
     """Matriz placa->cuadro: (cx,cy) punto de la placa que cae en el centro; k escala."""
     s_=shake(t,amp)+vib(t,v); return np.float32([[k,0,W/2-cx*k+s_[0]],[0,k,H/2-cy*k+s_[1]]])
@@ -106,11 +106,14 @@ def firelit(M,z,Mc=None):
     fm=firemap(M,z); tw=warp(E('t_tor'),M)[...,3]; y=M[1,1]*CTP.pr((0,0,17.))[1]+M[1,2]; g=np.clip((np.arange(H,dtype=np.float32)[:,None]-y)/14,0,1); m=np.maximum(tw,g)[...,None]
     if Mc is None: return fm*m,None
     s_=lambda a:cv2.GaussianBlur(cv2.resize(a,(W//4,H//4),interpolation=cv2.INTER_AREA),(0,0),7); a=(warp(E('t_af_8'),M)[...,3]+warp(E('t_an_8'),M)[...,3]+warp(E('t_car'),M)[...,3]).clip(0,1); q=s_(fm*(1-m)*a[...,None])/(s_(a*(1-m[...,0]))[...,None]+.02); dy=Mc[1,2]-M[1,2]; q=cv2.warpAffine(cv2.resize(q,(W,H)),np.float32([[1,0,0],[0,1,dy]]),(W,H)); return fm*m,q
-def smoke(sim,fr,M,q,lights=(),fire=0.,sigma=.4,ero=.5,ns=.35,split=None,f=.5,sun=SUNV,sc=SC,sky=SKY,gr=GRD,alb=(.97,.975,.98),cam=None,step=None):
+def smoke(sim,fr,M,q,lights=(),fire=0.,sigma=.4,ero=.5,ns=.35,split=None,f=.5,sun=SUNV,sc=SC,sky=SKY,gr=GRD,alb=(.97,.975,.98),cam=None,step=None,warp=None):
     """Humo volumetrico: devuelve (detras, delante) respecto al plano del cohete."""
     nn,dx,o=sims.META[sim]; N=len(glob.glob(f'{R0}/cache/sim/{sim}/*.z')); i=int(np.clip(fr,0,max(N-1,0)));
     if N==0 or fr<0: z_=np.zeros((H,W,4),np.float32); return z_ if split is None else (z_,z_)
-    d,v=sims.load(sim,i); cam=cam or vcam(M,f); kw=dict(sun=sun,sun_c=sc,sky=sky,ground=gr,sigma=sigma,ero=ero,ns=ns,phase=(fr/30/1.2)%1,period=1.2,lights=lights,fire=fire,albedo=alb,seed=int(fr)%97,step=step)
+    d,v=sims.load(sim,i); cam=cam or vcam(M,f)
+    if sim=='motor':   # despeja el aire pegado al lente
+        z_,y_,x_=(np.arange(n)*dx for n in d.shape); q=np.sqrt((x_[None,None]+o[0]-cam.c[0])**2+(y_[None,:,None]+o[1]-cam.c[1])**2+(z_[:,None,None]+o[2]-cam.c[2])**2); d=(d*np.clip((q-4.)/7.,0,1)**1.5).astype(d.dtype)
+    k_=0; kw=dict(sun=sun,sun_c=sc,sky=sky,ground=gr,sigma=sigma,ero=ero,ns=ns,phase=(fr/30/1.2)%1,period=1.2,lights=lights,fire=fire,albedo=alb,seed=int(fr)%97,step=step,warp=warp)
     if split is None: return cv2.resize(volume(d,v,dx,o,cam,**kw),(W,H),interpolation=cv2.INTER_CUBIC)
     fr_=volume(d,v,dx,o,cam,depth=np.full((cam.H,cam.W),split,np.float32),**kw); al=volume(d,v,dx,o,cam,**kw)
     bk=np.empty_like(al); T=1-fr_[...,3:4]; bk[...,:3]=np.where(T>.004,(al[...,:3]-fr_[...,:3])/np.maximum(T,.004),0); bk[...,3:4]=np.where(T>.004,1-(1-al[...,3:4])/np.maximum(T,.004),0); bk=np.clip(bk,0,8); bk[...,3]=np.clip(bk[...,3],0,1)
@@ -127,15 +130,15 @@ def tower_scene(t,B):
     on=1. if q>0 else math.exp(-a*26); I=on*(1.15 if B and q>1.75 else .62); base=p['p']; Mv=pose(base,p['tilt'],p['roll'],zc=30)
     dz=np.float32([[1,0,0],[0,1,-car_dz(q)*13.6*k+p['sag']*13.6*k]]); Mc=M.copy(); Mc[1,2]+=dz[1,2]
     img=warp(E('t_env'),M,border=cv2.BORDER_REFLECT_101)[...,:3]
-    sm=smoke('capb' if B else 'caps',(t-(tc-(2.55 if B else 1.75)))*30,M,q,firepos(Mv,I=8000*I),1.,sigma=.30,ero=.62,split=DT-6)
+    sm=smoke('capb' if B else 'caps',(t-(tc-(2.55 if B else 1.75)))*30,M,q,firepos(Mv,I=3200*I),1.,sigma=.55,ero=.72,ns=.15,warp=4.5,split=DT-6)
     img=ground_shadow(img,np.maximum(sm[0],sm[1]),M,.3); img=over(img,sm[0]); img=over(img,warp(E('t_tor'),M)); img=over(img,warp(E('t_car'),Mc))
     d_=arm_deg(q) if a<0 else 0; an=min(ANG,key=lambda x:abs(x-d_)); af=warp(E(f't_af_{an}'),Mc); fm=None
-    if on>.01: fs,fm=firelit(M,base[2],Mc); fm=fm*(I*.20); af=af.copy(); af[...,:3]+=fm*af[...,3:4]; ca=warp(E('t_car'),Mc)[...,3:4]; img=img+fs*(I*.17)+fm*ca
+    if on>.01: fs,fm=firelit(M,base[2],Mc); fm=fm*(I*.085); af=af.copy(); af[...,:3]+=fm*af[...,3:4]; ca=warp(E('t_car'),Mc)[...,3:4]; img=img+fs*(I*.13)+fm*ca
     img=over(img,af)
     # llama y vehiculo
     n=13 if B and q>1.75 else 3 if B and q>.8 else 2 if B else 3; eng=(EB if B else ES)[:n]; hz=blur(np.zeros((H//4,W//4),np.float32),0)
     if on>.01:
-        fl=plumes(jets(Mv,eng,min(46 if n>3 else 38,base[2]-6),2.3*on*(1 if n<4 else .7),r=.76 if n<4 else .66,fl=.16,t=t,ap=1.5,far=.30*on,fr=1.9 if n<4 else 3.2),C,t,zg=.5); img=img+fl
+        fl=plumes(jets(Mv,eng,min(46 if n>3 else 38,base[2]-6),3.3*on*(1 if n<4 else .62),r=.86 if n<4 else .68,fl=.16,t=t,ap=1.5,far=.75*on,fr=2.3 if n<4 else 3.4),C,t,zg=.5); img=img+fl
         g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),16); hz=np.clip(g*2.2,0,1); img=shimmer(img,t,1.3*on,cv2.resize(hz,(W,H)))
     mf=lambda T:(lambda q_:pose(q_['p'],q_['tilt'],q_['roll'],zc=30))((booster_d2 if B else ship_g2)(T)); lh=(621,761) if B else (1215,1295)
     if a<=0: el=elem('capb' if B else 'caps',t,*lh,2,lambda T:CTP,mf,72.3 if B else 52.1,.75,M)
@@ -154,7 +157,7 @@ def sA(t):
     img=over(img,warp(E(f'a_af_{d_}'),M))+fm; Mv=pose((0,0,z),ti,ro,zc=25); fl=plumes(jets(Mv,ES[:3],44,2.3*I,r=.74,fl=.16,t=t,far=.30,fr=1.9),C,t)
     img=img+fl; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),22); img=shimmer(img,t,1.7,cv2.resize(np.clip(g*2.0,0,1),(W,H))); el=elem('a_nav',t,0,120,2,lambda T:C0,lambda T:(lambda z_,ti_,ro_:pose((0,0,z_),ti_,ro_,zc=25))(*ship_a(T)),52.1,.85,M); img=over(img,el)
     nr=warp(E(f'a_an_{d_}'),M).copy(); nr[...,:3]+=fm*nr[...,3:4]; img=over(img,nr)
-    img=blur(img,2.6*(1-ease(0,.45,t))); k=ease(3.72,4.02,t); img=img*(1+1.2*k)+np.float32([3.2,2.75,2.3])*(k**2.2); return img,dict(expo=1-.10*ease(0,.5,t))
+    img=blur(img,2.6*(1-ease(0,.45,t))); k=ease(3.66,4.0,t); o=C.pr((0,0,z-3)); Y,X=np.mgrid[0:H,0:W].astype(np.float32); q=np.sqrt((X-o[0])**2+(.8*(Y-o[1]))**2); img=img*(1+.6*k)+np.float32([1.0,.84,.66])*((9*k*np.exp(-q/(60+900*k*k))+4.5*np.clip(k*1.25-.25,0,1)**2)[...,None]); return img,dict(expo=1-.10*ease(0,.5,t))
 def sB0(t):
     u=(t-4)/2.6; C0=cam_h(); k=lerp(.90,.955,ease(3.8,6.9,t)); s_=shake(t,2.6)+0; c=lerp(np.array([600,1150.]),np.array([652,1118.]),ease(3.6,7.,t)); M=np.float32([[k,0,W/2-c[0]*k+s_[0]],[0,k,H/2-c[1]*k+s_[1]]]); pl=E('hangar')[...,:3]
     if 'agua' not in _h:
@@ -177,22 +180,22 @@ def sB1(t):
         if x>0: pl+=jets(Mv,EB[a:b_],lerp(5,30,x),Ip*x,fl=.22,t=t,ap=1.0,dia=1.2)
     if pl:
         # destello rosado-verdoso del encendido
-        fl=plh(pl,C,t,n=22); img=img+fl; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),26); img=shimmer(img,t,5*I,cv2.resize(np.clip(g*1.5,0,1),(W,H)))
+        fl=plh(pl,C,t,n=22); img=img+fl; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),26); img=shimmer(img,t,1.6*I,cv2.resize(np.clip(g*1.5,0,1),(W,H)))
     if t>T_IG+.05:
-        sm=smoke('motor',(t-T_IG)*30,None,0,[(0,0,ZP-6-4*j,3,*(np.float32([1.,.60,.34])*70*I)) for j in range(3)],1.,sigma=.55,ero=.5,ns=1.1,cam=Cam((q[0][0],q[0][1],q[0][2]),q[1],34,1240,2204).crop(-M[0,2]/k,-M[1,2]/k,W//2,H//2,k*.5) if False else _cam_f(C,.33),sun=sv(24,-70),step=.45,alb=(.96,.96,.97)); img=over(img,sm)
+        sm=smoke('motor',(t-T_IG)*30,None,0,[(0,0,ZP-6-4*j,3,*(np.float32([1.,.66,.42])*26*I)) for j in range(3)],1.,sigma=.34,ero=.8,ns=.55,warp=1.5,cam=Cam((q[0][0],q[0][1],q[0][2]),q[1],34,1240,2204).crop(-M[0,2]/k,-M[1,2]/k,W//2,H//2,k*.5) if False else _cam_f(C,.28),sun=sv(24,-70),sc=(1.7,1.55,1.32),sky=(.34,.42,.6),step=.24,alb=(.96,.96,.97)); img=over(img,sm)
     z=ease(8.85,9.2,t); img=img*(1+.5*z); return img,dict(expo=lerp(1.25,.72,ease(T_IG,T_IG+1.0,t)))
 def _cam_f(C,f): c=C.scaled(f); c.c=c.c-np.array([0,0,ZP-10.+.0])+np.array([0,0,6.]) ; return c
 T_LO=9.70
 def h_lo(t): u=max(0,t-T_LO); return 4.6*u**2.05
 def sB2(t):
     h=h_lo(t); u=(t-9.2)/2.15; k=lerp(.565,.60,ease(9.2,11.3,t)); z=lerp(92,97,ease(9.6,11.4,t)); c=CTP.pr((0,0,z)); M=view(c[0]+40,c[1],k,t,3.2,2.6); C=vcam(M); Mv=pose((0,0,ZP+h)); fr=(t-(T_LO-2.35))*30
-    img=warp(E('t_env'),M,border=cv2.BORDER_REFLECT_101)[...,:3]; L=firepos(Mv,L_=max(10,min(60,ZP+h)),I=52000); sm=smoke('lanz',fr,M,0,L,1.,sigma=.42,ero=.55,ns=.30,split=DT-4)
+    img=warp(E('t_env'),M,border=cv2.BORDER_REFLECT_101)[...,:3]; L=firepos(Mv,L_=max(10,min(60,ZP+h)),I=11000); sm=smoke('lanz',fr,M,0,L,1.,sigma=1.15,ero=.70,ns=.115,warp=7.,split=DT-4)
     img=ground_shadow(img,np.maximum(sm[0],sm[1]),M,.45); img=over(img,sm[0]); img=over(img,warp(E('t_tor'),M)); img=over(img,warp(E('g_car'),M)); img=img+firelit(M,ZP+h*.6)[0]*1.5
     pl=jets(Mv,EB,min(70,30+ZP+h),1.1,fl=.12,t=t,ap=1.2,far=.55,fr=4.4); fl=plumes(pl,C,t,zg=.5); img=img+fl
     Mr=M.copy(); Mr[1,2]-=h*13.58*k; el=warp(E('g_coh'),Mr).copy(); a=min(1,h/30); Mf=Mr.copy(); M2=Mr.copy(); M2[:,:2]*=2; f0=warp(E('g_coh_f0'),M2); el[...,:3]+=f0[...,:3]*.50*el[...,3:4]; img=over(img,el)
     # hielo que se desprende
-    img=ice(img,t,Mv,C); img=over(img,sm[1]); g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),18); img=shimmer(img,t,2.4,cv2.resize(np.clip(g*2,0,1),(W,H))); img=shimmer(img,t,.55,sc=1.6)
-    return img,dict(expo=.90)
+    img=ice(img,t,Mv,C,110,T_LO-.9,.42); img=over(img,sm[1]); g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),18); img=shimmer(img,t,2.4,cv2.resize(np.clip(g*2,0,1),(W,H))); img=shimmer(img,t,.55,sc=1.6)
+    return img,dict(expo=.80,con=.30,sat=1.2)
 def ice(img,t,Mv,C,n=150,t0=T_LO-.9,sc=1.):
     r=np.random.default_rng(6); o=np.zeros((H,W,3),np.float32)
     for i in range(n):
@@ -209,7 +212,7 @@ def cloudlayer(C,*a,f=.5,bl=.9,**k):
 def sB3(t):
     C=cam_b3(t); s_=shake(t,5.5)+vib(t,1.6); p=asc(t); u=(t-11.35)/1.65; img=skyp('b3',t,-60+40*u+s_[0]*.5,60-130*u); C2=object.__new__(Cam); C2.__dict__.update(C.__dict__); C2.cx+=s_[0]; C2.cy+=s_[1]
     img=over(img,cloudlayer(C2,2600,2900,.47,.02,1/150.,(40,20),7,SUNV,reach=9000)); Mv=pose((0,0,p['z']),p['tilt'],p['roll'],zc=40); fl=plumes(jets(Mv,EB,120,1.15,fl=.14,t=t,ap=1.6,far=.5,fr=4.6),C2,t); img=img+fl; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),20); img=shimmer(img,t,2.6,cv2.resize(np.clip(g*2,0,1),(W,H))); S=np.float32([[1,0,s_[0]],[0,1,s_[1]]]); img=over(img,elem('asc',t,324,390,2,cam_b3,lambda T:(lambda q_:pose((0,0,q_['z']),q_['tilt'],q_['roll'],zc=40))(asc(T)),124.4,.85,S))
-    img=ice(img,t,Mv,C2,90,11.0,.6); img=shimmer(img,t,.6,sc=1.8)
+    img=ice(img,t,Mv,C2,70,11.0,.40); img=shimmer(img,t,.6,sc=1.8)
     # estela que queda debajo y techo de nubes
     al,sh=veil(t,.92*ease(12.35,13.02,t)**1.3+.0,3,(60,1500),.42,1.5); img=img*(1-al)+np.float32([1.75,1.72,1.68])*sh*al; img=blur(img,1.8*(1-ease(11.35,11.7,t))); return mblur(img,(shake(t+1/30,5.5)-shake(t,5.5))),dict(expo=.90)
 def stars(C,seed=2,n=260): return np.zeros((H,W,3),np.float32)
@@ -248,7 +251,7 @@ def sD1(t):
 def sD2(t):
     img,M,p=tower_scene(t,True); k=ease(26.5,27.0,t)
     if k>0: al,sh=veil(t,.95*k,13,(500,-500),.5,1.7); img=img*(1-al)+np.float32([1.6,1.6,1.62])*sh*al
-    return img,dict(expo=.82)
+    return img,dict(expo=.75,con=.34,sat=1.22)
 def sE(t):
     C=cam_e(t); s_=shake(t,2.2); S=np.float32([[1,0,s_[0]],[0,1,s_[1]]]); C2=object.__new__(Cam); C2.__dict__.update(C.__dict__); C2.cx+=s_[0]; C2.cy+=s_[1]; U=-DN_E; ax=earth_axes(U,cam_e(30.).f,.34,.40,60,adv=16*(t-27)); img=up(earth(earth_cam(C2,U,215).scaled(.6),SUN_E,*ax,expo=.36,clouds_=.42),W,H); el=full(E(f'orb_{int(np.clip(round(t*30),804,963)):04d}',4),.8,S); img=over(img,el)
     k=1-ease(27.0,27.45,t)
@@ -311,17 +314,19 @@ def sG1(t):
 def sG2(t):
     img,M,p=tower_scene(t,False); k=ease(45.2,48.0,t)
     if k>0: oc=warp(E('t_ocaso'),M,border=cv2.BORDER_REFLECT_101)[...,:3]; img=img*(1-k)+oc*k*1.0; img=shimmer(img,t,.3,sc=1.6)*1. if False else img; img=beacons(img,M,t,k)
-    return img,dict(expo=lerp(.82,1.0,k))
+    return img,dict(expo=lerp(.75,1.0,k),con=lerp(.34,.12,k),sat=lerp(1.2,1.13,k))
 def beacons(img,M,t,k):
     b=max(0,math.sin(t*2*math.pi*.75))**3*k
     for p in((-18.2+5,-5,149),(-18.2-5,-5,149),(-12.7,5,96),(-12.7,-5.5,60)): q=CTP.pr(p); x,y=M[0,0]*q[0]+M[0,2],M[1,1]*q[1]+M[1,2]; X,Y=int(x),int(y); r=60; Y0,Y1,X0,X1=max(0,Y-r),min(H,Y+r),max(0,X-r),min(W,X+r); yy,xx=np.mgrid[Y0:Y1,X0:X1].astype(np.float32); d=np.hypot(xx-x,yy-y); img[Y0:Y1,X0:X1]+=np.float32([3.2,.10,.05])*(b*(np.exp(-(d/2.4)**2)*3+.10*np.exp(-d/9)))[...,None]
     return img
 SC_=[(0,4,sA),(4,CUT['B1'],sB0),(CUT['B1'],CUT['B2'],sB1),(CUT['B2'],CUT['B3'],sB2),(CUT['B3'],13,sB3),(13,17,sC),(17,20.7,sD1),(20.7,27,sD2),(27,32,sE),(32,36,sF),(36,40.5,sG1),(40.5,50.1,sG2)]
+def contraste(img,k,p=.42):
+    l=np.maximum(img@np.float32([.25,.6,.15]),1e-4); return img*(np.clip(l/p,.05,2.2)**k)[...,None]
 def lineal(t):
     for a,b,f in SC_:
         if a-1e-6<=t<b-1e-6: return f(t)
 def cuadro(t,txt=True):
-    img,o=lineal(t); img=np.nan_to_num(np.maximum(img,0)); img=sat(img,1.13); img=glare(img,k=.045,th=1.9,streak=o.get('streak',.06)); img=lens(img,.0007,.20); f=float(ss(49.5,49.97,t)); img=img*(1-f)
+    img,o=lineal(t); img=np.nan_to_num(np.maximum(img,0)); img=sat(img,o.get('sat',1.13)); img=contraste(img,o['con']) if o.get('con') else img; img=glare(img,k=.045,th=1.9,streak=o.get('streak',.06)); img=lens(img,.0007,.20); f=float(ss(49.5,49.97,t)); img=img*(1-f)
     im=grade(img,o.get('expo',1.),grain=.008,seed=int(round(t*30)))
     if txt:
         import textos as X; im=X.poner(im,t,o.get('cnt'),1-f)
