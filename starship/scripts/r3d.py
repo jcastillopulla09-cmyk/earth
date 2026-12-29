@@ -6,21 +6,30 @@ from sitio import ZP
 OUT=os.path.abspath('cache/e2')+'/'; os.makedirs(OUT,exist_ok=True); FORCE='--force' in sys.argv; args=[a for a in sys.argv[1:] if not a.startswith('--')]; JOB=args[0]; STEP=int(args[1]) if len(args)>1 else 1; OFF=int(args[2]) if len(args)>2 else 0
 QUICK=next((float(a[8:]) for a in sys.argv if a.startswith('--quick=')),0)
 s=reset(); b,sh,M=vehicle.build(); SITE=JOB in('torre','fuego','ocaso','gancho','hangar','brazos','general','motores','capb','caps'); O=bpy.data.objects; c=coll('extras'); rng=np.random.default_rng(4)
-if SITE: sitio.build([(0,-120,380,40000 if QUICK else 120000,.6,.05)] if JOB=='hangar' else None if JOB in('capb','caps','brazos','gancho','general','motores') else [(0,-420,330,30000 if QUICK else 60000,.55,.018),(0,-120,620,30000 if QUICK else 110000,.6,.05)]); X.regrade(); X.cylinders(c); XM=X.mats()
-else:
+NEWB=JOB in('based','baseg','brazos','brazosg','general','fuego','ocaso','capb','caps')
+if NEWB:
+    import base; P.LUCES=1. if JOB=='ocaso' else 0.; sitio.build([(0,-120,30,60,.6,.05)]); X.regrade(); X.cylinders(c); XM=X.mats(); base.rehacer(c,XM,quick=QUICK>0,plantas=JOB in('based','baseg','fuego','ocaso'))
+elif SITE: sitio.build([(0,-120,380,40000 if QUICK else 120000,.6,.05)] if JOB=='hangar' else None if JOB in('capb','caps','brazos','gancho','general','motores') else [(0,-420,330,30000 if QUICK else 60000,.55,.018),(0,-120,620,30000 if QUICK else 110000,.6,.05)]); X.regrade(); X.cylinders(c); XM=X.mats()
+if JOB=='gancho': import base; base.oscurecer()
+if not SITE and not NEWB:
     for nd in bpy.data.materials['losetas'].node_tree.nodes:
         if nd.type=='MATH' and nd.operation=='MULTIPLY' and abs(nd.inputs[1].default_value-.008)<1e-6: nd.inputs[1].default_value=.0022
-def sky(el,az,st=.12,dust=.7,cirrus=.75,cum=.0,gain=1.):
+def sky(el,az,st=.12,dust=.7,cirrus=.75,cum=.0,gain=1.,sol=.55,cal=None):
     """Cielo fisico + cirros deshilachados."""
     w=bpy.data.worlds.new('cielo'); s.world=w; w.use_nodes=True; w.node_tree.nodes.clear(); n=Nodes(w.node_tree)
-    t=n.new('ShaderNodeTexSky',sky_type='MULTIPLE_SCATTERING'); t.sun_elevation=math.radians(el); t.sun_rotation=math.radians(90-az); t.aerosol_density=dust; t.sun_intensity=.55; t.sun_size=math.radians(.6)
+    t=n.new('ShaderNodeTexSky',sky_type='MULTIPLE_SCATTERING'); t.sun_elevation=math.radians(el); t.sun_rotation=math.radians(90-az); t.aerosol_density=dust; t.sun_intensity=sol; t.sun_size=math.radians(.6)
     d=n.new('ShaderNodeTexCoord').outputs['Generated']; x,y,z=n.sep(d); zz=n.m('ADD',n.m('MAXIMUM',z,.0),.06); p=n.xyz(n.m('DIVIDE',x,zz),n.m('DIVIDE',y,zz),0)
     a=math.radians(38); R=n.xyz(n.vm('DOT_PRODUCT',p,(math.cos(a),math.sin(a),0)),n.vm('DOT_PRODUCT',p,(-math.sin(a),math.cos(a),0)),0)
     wp=n.new('ShaderNodeTexNoise',{'Vector':n.vm('MULTIPLY',R,(.22,.5,1)),'Scale':1.,'Detail':4.}).outputs[1]; q=n.vm('ADD',n.vm('MULTIPLY',R,(.42,1.9,1)),n.vm('MULTIPLY',wp,(1.9,2.6,0)))
     ma=n.noise(n.vm('MULTIPLY',R,(.16,.24,1)),1.,3,.5); fi=n.noise(q,1.15,10,.66,.35); hi=n.noise(n.vm('MULTIPLY',q,(1.3,3.6,1)),2.3,8,.68)
     f=n.m('MULTIPLY',n.ss(n.m('ADD',n.m('MULTIPLY',fi,.72),n.m('MULTIPLY',hi,.28)),.42,.72),n.ss(ma,.36,.58)); f=n.m('MULTIPLY',f,cirrus)
-    f=n.m('MULTIPLY',f,n.ss(z,.0,.10)); base=n.vm('MULTIPLY',t.outputs[0],(st,)*3); warm=max(0,min(1,(20-el)/20)); cc=np.array([1.,1.,1.02])*(1-warm)+np.array([1.15,.62,.36])*warm
-    k=st/.12*(.50+.55*min(1,el/30)); col=n.mix(f,base,tuple(cc*k)); n.new('ShaderNodeOutputWorld',{0:n.new('ShaderNodeBackground',{0:col,1:gain})}); return w
+    f=n.m('MULTIPLY',f,n.ss(z,.0,.10)); base=n.vm('MULTIPLY',t.outputs[0],(st,)*3); warm=max(0,min(1,(20-el)/20)) if cal is None else cal; cc=np.array([1.15,.56,.42]) if warm>1 else np.array([1.,1.,1.02])*(1-warm)+np.array([1.15,.62,.36])*warm
+    k=st/.12*(.50+.55*min(1,el/30)); col=n.mix(f,base,tuple(cc*k))
+    if cum>0:
+        az_=math.radians(az)-a; so=(math.cos(az_)*.16,math.sin(az_)*.16,0); wq=n.vm('MULTIPLY',n.new('ShaderNodeTexNoise',{'Vector':n.vm('MULTIPLY',R,(.5,.8,1)),'Scale':1.,'Detail':5.}).outputs[1],(.9,1.1,0)); q2=n.vm('ADD',n.vm('MULTIPLY',R,(.30,.52,1)),wq); c0=n.noise(q2,1.,10,.60); c1=n.noise(n.vm('ADD',q2,so),1.,10,.60)
+        m2=n.m('MULTIPLY',n.ss(n.m('ADD',c0,n.m('MULTIPLY',n.m('SUBTRACT',ma,.5),.55)),.585-.15*cum,.70-.13*cum),n.ss(z,.004,.05)); li=n.ss(n.m('SUBTRACT',c0,c1),-.05,.07)
+        lit=np.array([1.12,1.10,1.08])*(1-warm)+np.array([1.55,.74,.42])*warm; som=np.array([.50,.57,.70])*(1-warm)+np.array([.44,.36,.42])*warm; lit=np.array([1.50,.66,.50]) if warm>1 else lit; som=np.array([.40,.30,.42]) if warm>1 else som; col=n.mix(n.m('MULTIPLY',m2,.95),col,n.mix(li,tuple(som*k),tuple(lit*k)))
+    0; n.new('ShaderNodeOutputWorld',{0:n.new('ShaderNodeBackground',{0:col,1:gain})}); return w
 def black(v=(0,0,0)):
     w=bpy.data.worlds.new('neg'); s.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(*v,1); w.node_tree.nodes['Background'].inputs[1].default_value=1.
 def space(down=(0,0,-1),k=1.,hz=.31):
@@ -72,7 +81,9 @@ def pose(o,p,tilt=0,roll=0,yaw=0,zc=0.):
     o.matrix_world=Matrix.Translation((p[0],p[1],p[2]+zc))@Matrix.Rotation(math.radians(yaw),4,'X')@Matrix.Rotation(math.radians(tilt),4,'Y')@Matrix.Rotation(math.radians(roll),4,'Z')@Matrix.Translation((0,0,-zc)); bpy.context.view_layer.update()
 SQ=.75
 frames=lambda a,b_,st=1:[f for i,f in enumerate(range(round(a*30),round(b_*30)+1,st)) if i%STEP==OFF]
-def day(): sky(*P.SUN_D,dust=.30,cirrus=.38); stills.haze(15000.,(.46,.58,.78))
+def day(): sky(*P.SUN_D,dust=.34,cirrus=.55,cum=.55 if NEWB else 0.); stills.haze(19000.,(1.10,1.22,1.27))
+def dorada():
+    e_,a_=map(math.radians,P.SUN_G); sun((math.cos(e_)*math.cos(a_),math.cos(e_)*math.sin(a_),math.sin(e_)),8.5,.010,(1,.62,.34)); sky(*P.SUN_G,st=.125,dust=1.,cirrus=.85,cum=1.05,sol=2.4,cal=.82); stills.haze(17000.,(.98,.74,.58))
 def trucks_near(lights=0.):
     r=nrm_(np.array([.809,.588,0])); q=np.array([math.cos(P.AZT),math.sin(P.AZT),0])*104; out=[]
     for i,k in enumerate((-13.6,-10.2,-6.4,-3.0,.6,4.1,8.6,12.2)): p=q+r*k; out.append(X.truck(f'CTN{i}',c,None,XM,(p[0],p[1],.12),P.AZT+math.radians((70,68,73,250,69,71,66,252)[i]),i in(2,6),lights))
@@ -85,7 +96,7 @@ def trucks_fore(lights=0.,d=(238,252,226,262)):
     return out
 def fore_grass():
     f=nrm_(np.array([-P.CT[0],-P.CT[1],0])); r=np.array([f[1],-f[0],0]); n=2500 if QUICK else 26000; d=rng.uniform(150,420,n); l=rng.uniform(-1,1,n)*d*.095; p=np.array(P.CT)[None]+f*d[:,None]+r*l[:,None]; X.meadow(c,None,rng,p[:,:2],.38,.02,10,'pradera_t',.38)
-ENV=lambda:kids('ENTORNO')+[o for o in O if o.type=='MESH' and (o.name.startswith(('CTN','CTF','estac','pradera','HANGAR','hangar','laguna','muro')))]
+ENV=lambda:kids('ENTORNO')+[o for o in O if o.type=='MESH' and (o.name.startswith(('CTN','CTF','CTB','estac','pradera','HANGAR','hangar','laguna','muro')))]
 TOR=lambda:kids('TORRE')+kids('PLATAFORMA'); ARMS=lambda:kids('ARM_I','ARM_D')+[o for o in O if o.name.startswith('CIL_')]; CAR=lambda:[o for o in kids('CARRO') if o not in ARMS()]
 AF=lambda:kids('ARM_I')+[o for o in O if o.name.startswith('CIL_I')]; AN=lambda:kids('ARM_D')+[o for o in O if o.name.startswith('CIL_D')]
 KB,KS=(lambda:kids('BOOSTER')),(lambda:kids('SHIP'))
@@ -118,28 +129,28 @@ def j_hangar():
     # camioneta que cruza el camino (sprite)
     env=[o for o in ENV() if o not in mk]; mv.location=P.hpos(49.5,6,.12); show(mk,(),[o for o in env if o.name.startswith(('hangar_via','hangar_losa','hangar_muros'))]); rnd('hangar_auto',CC,40,True,np.array([P.hpos(49.5+a_,6+b_,z) for a_ in(-2,2) for b_ in(-4,4) for z in(0,2.2)]))
     # mascara de agua
-def j_torre():
-    day(); C=P.cam_t(); trucks_near(); trucks_fore(); fore_grass(); X.pose_arms(P.CZ,0); T=TOR(); 
-    show(ENV(),(),T); rnd('t_env',C,26,False); show(T,ENV()); rnd('t_tor',C,20,True,np.array([(x,y,z) for x in(-30,14) for y in(-14,14) for z in(-1,165)]))
-    show(CAR(),(),T+kids('ENTORNO')); rnd('t_car',C,24,True,CP())
-def j_brazos():
-    day(); C=P.cam_t(); T=TOR()+kids('ENTORNO')
-    for i,a in enumerate(P.ANG):
-        if i%STEP!=OFF: continue
-        X.pose_arms(P.CZ,a); show(AF(),(),T+CAR()); rnd(f't_af_{a}',C,12,True,CP()); show(AN(),(),T+CAR()); rnd(f't_an_{a}',C,12,True,CP())
+def _base(pre,luz):
+    luz(); C=P.cam_t(); X.pose_arms(P.CZ,0); T=TOR(); show(ENV(),(),T); rnd(pre+'_env',C,24,False); show(T,ENV()); rnd(pre+'_tor',C,18,True,np.array([(x,y,z) for x in(-32,16) for y in(-16,16) for z in(-3,165)])); show(CAR(),(),T+kids('ENTORNO')); rnd(pre+'_car',C,20,True,CP())
+def j_based(): _base('t',day)
+def j_baseg(): _base('h',dorada)
+def _brazos(pre,luz):
+    luz(); C=P.cam_t(); T=TOR()+kids('ENTORNO')
+    for a in P.ANG: X.pose_arms(P.CZ,a); show(AF(),(),T+CAR()); rnd(f'{pre}_af_{a}',C,12,True,CP()); show(AN(),(),T+CAR()); rnd(f'{pre}_an_{a}',C,12,True,CP())
+def j_brazos(): _brazos('t',day)
+def j_brazosg(): _brazos('h',dorada)
 def j_general():
     day(); C=P.cam_t(); X.pose_arms(ZP+118,34); show(CAR()+ARMS(),(),TOR()+kids('ENTORNO')); rnd('g_car',C,24,True,np.array([(x,y,z) for x in(-26,16) for y in(-22,22) for z in(ZP+106,ZP+124)]))
     b.location.z=ZP; sh.location.z=ZP+72.3; vehicle.set_wear(b,frost=.4,soot=.08); vehicle.set_wear(sh,frost=.35); bx=box(b,9,-1,125); show(KB()+KS(),(),kids('ENTORNO')+TOR()); rnd('g_coh',C,20,True,bx)
     black(); 
     for k,z in enumerate((10,45)): b.location.z=ZP+k*30; sh.location.z=ZP+72.3+k*30; bx=box(b,9,-1,125); fire(b.location.z,power=9.,length=60,r=4,col=(1,.62,.36)); show(KB()+KS(),(),kids('ENTORNO')); rnd(f'g_coh_f{k}',C.scaled(.5),14,True,bx)
 def j_fuego():
-    black(); C=P.cam_t(.5); trucks_near(); trucks_fore(); X.pose_arms(P.CZ,3)
+    black(); C=P.cam_t(.5); X.pose_arms(P.CZ,8)
     for z in(12,40,65,95,135): fire(z,x=0,power=1.,length=min(36,z-2),r=2.5); show(ENV()+TOR()+CAR()+ARMS()); rnd(f'f_{z}',C,20,False,thr=.04)
 def j_ocaso():
-    sky(*P.SUN_T,st=.12,dust=1.6,cirrus=.9); stills.haze(9000.,(.62,.34,.20)); C=P.cam_t(); trucks_near(1.); trucks_fore(1.); fore_grass(); X.pose_arms(P.CZ,0); sh.location.z=P.SB; vehicle.set_wear(sh,soot=.22,heat=.22)
+    e_,a_=map(math.radians,P.SUN_T); sun((math.cos(e_)*math.cos(a_),math.cos(e_)*math.sin(a_),math.sin(e_)),1.6,.014,(1,.40,.20)); sky(*P.SUN_T,st=.070,dust=1.3,cirrus=.85,cum=1.05,sol=1.,cal=1.05); stills.haze(15000.,(.24,.135,.125)); C=P.cam_t(); X.pose_arms(P.CZ,0); sh.location.z=P.SB; vehicle.set_wear(sh,soot=.22,heat=.22)
     show(ENV()+TOR()+CAR()+ARMS()+KS()); rnd('t_ocaso',C,22,False)
 def cap(j):
-    day(); C=P.cam_t(); B=j=='b'; o=b if B else sh; T=(P.booster_d2,P.ship_g2)[not B]; t0,t1=((20.7,25.4),(40.5,43.2))[not B]; vehicle.set_wear(b,soot=.7); vehicle.set_wear(sh,soot=.22,heat=.22); K=KB() if B else KS(); H=72.6 if B else 52.3; env=kids('ENTORNO')+TOR()
+    (day if j=='b' else dorada)(); C=P.cam_t(); B=j=='b'; o=b if B else sh; T=(P.booster_d2,P.ship_g2)[not B]; t0,t1=((20.7,25.4),(40.5,43.2))[not B]; vehicle.set_wear(b,soot=.7); vehicle.set_wear(sh,soot=.22,heat=.22); K=KB() if B else KS(); H=72.6 if B else 52.3; env=kids('ENTORNO')+TOR()
     X.pose_arms(P.CZ,0); names=[f'B_motor_{i:02d}' for i in(range(1,14))] if B else [f'S_motor_{i}' for i in(1,2,3)]
     for f in frames(t0,t1,2):
         t=f/30; p=T(t); pose(o,p['p'],p['tilt'],p['roll'],zc=30); on=p['q']>0; n=names if not B else (names if p['q']>1.75 else names[:3] if p['q']>.8 else names[:2]); glow(n if on else [],6. if on else 0); fire(p['p'][2],p['p'][0],p['p'][1],(.55 if B and p['q']>1.75 else .30) if on else 0,length=30,r=1.8)
@@ -198,7 +209,7 @@ def j_plasma():
         space(down=(.75,.35,-.55),k=.55); sun((-.7,.3,.6),1.5); rnd(f'pf_{f:04d}',C.scaled(.8),11,True,thr=.04)
         black((.020,.006,.018)); sun((.93,.22,-.10),6.,.9,(1,.40,.34)); rnd(f'pc_{f:04d}',C.scaled(.8),10,True,thr=.04)
 def j_volteo():
-    sky(P.SUN_D[0],-118,dust=.6); vehicle.set_wear(sh,soot=.14,heat=.14); base={n:O[n].matrix_basis.copy() for n in('ALERON_TRAS_I','ALERON_TRAS_D','ALERON_DEL_I','ALERON_DEL_D')}; names=[f'S_motor_{i}' for i in(1,2,3)]
+    sky(13.,-118,st=.115,dust=1.,cirrus=.6,cum=.5,sol=1.4,cal=.6); vehicle.set_wear(sh,soot=.14,heat=.14); base={n:O[n].matrix_basis.copy() for n in('ALERON_TRAS_I','ALERON_TRAS_D','ALERON_DEL_I','ALERON_DEL_D')}; names=[f'S_motor_{i}' for i in(1,2,3)]
     for f in frames(35.8,40.55):
         t=f/30; p=P.belly(t); sh.matrix_world=Matrix.Rotation(math.radians(p['bank']),4,'X')@Matrix.Rotation(math.radians(p['ang']),4,'Y')@Matrix.Translation((0,0,-24))
         for n,m in base.items():
@@ -211,7 +222,8 @@ def j_volteo():
 def j_cielos():
     import copy
     for nm,C,a in(('b3',P.cam_b3(12.),P.SUN_D[1]),('d1',P.cam_d1(18.8),P.SUN_D[1]),('g1',P.cam_g1(38.),-118)):
+        if os.environ.get('SOLO') and os.environ['SOLO']!=nm: continue
         for z in('',): 
-            sky(P.SUN_D[0],a,dust=.30,cirrus=.55); show([]); q=C.scaled(1.); q.F=C.F/1.4; q.W,q.H=1440,2560; q.cx,q.cy=720,1280; rnd('sk_'+nm,q,10,False)
+            sky(*((13.,a) if nm=='g1' else (P.SUN_D[0],a)),st=.115 if nm=='g1' else .12,dust=1. if nm=='g1' else .30,cirrus=.6,cum=.35 if nm=='g1' else 0.); show([]); q=C.scaled(1.); q.F=C.F/1.4; q.W,q.H=1440,2560; q.cx,q.cy=720,1280; rnd('sk_'+nm,q,10,False)
 if __name__=='__main__':
     t0=time.time(); globals()['j_'+JOB](); print('FIN',JOB,round(time.time()-t0),flush=True)

@@ -3,11 +3,11 @@ import numpy as np, math
 from fx2 import Cam, ss, nrm
 FPS=30; W,H=1080,1920; ZP=14.; SB=ZP+61.8; BB=ZP+38; CZ=BB+60.81
 CUT=dict(A=0,B0=4.0,B1=6.6,B2=9.2,B3=11.35,C=13.0,D1=17.0,D2=20.7,E=27.0,F=32.0,G1=36.0,G2=40.5,H=46.0,FIN=50.)
-SUN_D=(33.,-112.); SUN_T=(5.0,152.)               # elevacion, azimut (grados)
+SUN_D=(33.,-112.); SUN_T=(2.5,14.)               # elevacion, azimut (grados)
 sv=lambda e,a:np.array([math.cos(math.radians(e))*math.cos(math.radians(a)),math.cos(math.radians(e))*math.sin(math.radians(a)),math.sin(math.radians(e))])
 lerp=lambda a,b,t:a+(b-a)*t
-AZT=math.radians(-54.5); CT=(900*math.cos(AZT),900*math.sin(AZT),4.5)
-def cam_t(k=1.): return Cam(CT,(0,0,118),200,round(2200*k),round(3911*k))
+AZT=math.radians(-54.5); DCT=460.; CT=(DCT*math.cos(AZT),DCT*math.sin(AZT),72.); SUN_G=(11.,12.)
+def cam_t(k=1.): return Cam(CT,(0,0,90),102.2,round(2200*k),round(3911*k))
 def ease(a,b,x): return float(ss(a,b,x))
 def damp(a,A,f,k): return A*math.exp(-k*a)*math.sin(2*math.pi*f*a) if a>0 else 0.
 # ---------------------------------------------------------------- hangar

@@ -104,7 +104,7 @@ def firemap(M,z,keep=[12,40,65,95,135]):
     return warp(E(f'f_{keep[i]}'),M2)[...,:3]*(1-a)+warp(E(f'f_{keep[i+1]}'),M2)[...,:3]*a
 def firelit(M,z,Mc=None):
     """Luz del fuego: (suelo y torre fijos, brazos y carro que se mueven con su sombreado suavizado)."""
-    fm=firemap(M,z); tw=warp(E('t_tor'),M)[...,3]; y=M[1,1]*CTP.pr((0,0,17.))[1]+M[1,2]; g=np.clip((np.arange(H,dtype=np.float32)[:,None]-y)/14,0,1); m=np.maximum(tw,g)[...,None]
+    fm=firemap(M,z); tw=warp(E('t_tor'),M)[...,3]; y=M[1,1]*CTP.pr((0,0,64.))[1]+M[1,2]; g=np.clip((np.arange(H,dtype=np.float32)[:,None]-y)/14,0,1); m=np.maximum(tw,g)[...,None]
     if Mc is None: return fm*m,None
     s_=lambda a:cv2.GaussianBlur(cv2.resize(a,(W//4,H//4),interpolation=cv2.INTER_AREA),(0,0),7); a=(warp(E('t_af_8'),M)[...,3]+warp(E('t_an_8'),M)[...,3]+warp(E('t_car'),M)[...,3]).clip(0,1); q=s_(fm*(1-m)*a[...,None])/(s_(a*(1-m[...,0]))[...,None]+.02); dy=Mc[1,2]-M[1,2]; q=cv2.warpAffine(cv2.resize(q,(W,H)),np.float32([[1,0,0],[0,1,dy]]),(W,H)); return fm*m,q
 def smoke(sim,fr,M,q,lights=(),fire=0.,sigma=.4,ero=.5,ns=.35,split=None,f=.5,sun=SUNV,sc=SC,sky=SKY,gr=GRD,alb=(.97,.975,.98),cam=None,step=None,warp=None):
@@ -120,21 +120,22 @@ def smoke(sim,fr,M,q,lights=(),fire=0.,sigma=.4,ero=.5,ns=.35,split=None,f=.5,su
     bk=np.empty_like(al); T=1-fr_[...,3:4]; bk[...,:3]=np.where(T>.004,(al[...,:3]-fr_[...,:3])/np.maximum(T,.004),0); bk[...,3:4]=np.where(T>.004,1-(1-al[...,3:4])/np.maximum(T,.004),0); bk=np.clip(bk,0,8); bk[...,3]=np.clip(bk[...,3],0,1)
     r=lambda a:np.maximum(cv2.resize(cv2.GaussianBlur(a,(0,0),.7),(W,H),interpolation=cv2.INTER_CUBIC),0); return r(bk),r(fr_)
 def ground_shadow(img,s_,M,k=.35):
-    y0=int(np.clip(M[1,0]*0+M[1,1]*CTP.pr((0,0,0))[1]+M[1,2],0,H-1)); a=cv2.GaussianBlur(s_[...,3],(0,0),26); a=np.roll(a,18,0); m=np.zeros((H,W),np.float32); m[y0-4:]=1; return img*(1-k*(a*m))[...,None]
+    y0=int(np.clip(M[1,0]*0+M[1,1]*CTP.pr((0,0,26))[1]+M[1,2],0,H-1)); a=cv2.GaussianBlur(s_[...,3],(0,0),26); a=np.roll(a,34,0); m=np.clip((np.arange(H,dtype=np.float32)[:,None]-y0)/60,0,1); return img*(1-k*(a*m))[...,None]
 def d2(t):  return booster_d2(t)
 def tower_scene(t,B):
     p=(booster_d2 if B else ship_g2)(t); q,a=p['q'],p['a']; tc=p['tc']; ki=lambda x0,x1:ease(x0,x1,t)
-    if B: k=lerp(.58,.80,ki(20.7,tc-.1)); z=lerp(110,90,ki(20.7,tc)); lat=lerp(1,-3.5,ki(20.7,tc)); amp=3.2
+    L_='t_' if B else 'h_'
+    if B: k=lerp(.56,.67,ki(20.7,tc-.1)); z=lerp(102,75,ki(20.7,tc)); lat=lerp(4,1.,ki(20.7,tc)); amp=3.2
     else:
-        k=lerp(.66,.98,ki(40.5,tc)); z=lerp(118,97,ki(40.5,tc)); lat=lerp(1,-3.5,ki(40.5,tc)); u=ki(45.6,50.3); k=lerp(k,.522,u); z=lerp(z,97.5,u); lat=lerp(lat,3,u); amp=lerp(3.,1.2,ki(44,46.5))
+        k=lerp(.58,.78,ki(40.5,tc)); z=lerp(106,86,ki(40.5,tc)); lat=lerp(4,0.,ki(40.5,tc)); u=ki(45.4,50.3); k=lerp(k,.545,u); z=lerp(z,72.,u); lat=lerp(lat,5,u); amp=lerp(3.,1.2,ki(44,46.5))
     c=CTP.pr((0,0,z)); v=(1.5 if a<0 else 5.*math.exp(-a*5))*(1 if t<45.5 else 0); M=view(c[0]+lat*13.6,c[1],k,t,amp,v); C=vcam(M)
     on=1. if q>0 else math.exp(-a*26); I=on*(1.15 if B and q>1.75 else .62); base=p['p']; Mv=pose(base,p['tilt'],p['roll'],zc=30)
     dz=np.float32([[1,0,0],[0,1,-car_dz(q)*13.6*k+p['sag']*13.6*k]]); Mc=M.copy(); Mc[1,2]+=dz[1,2]
-    img=warp(E('t_env'),M,border=cv2.BORDER_REFLECT_101)[...,:3]
+    img=warp(E(L_+'env'),M,border=cv2.BORDER_REFLECT_101)[...,:3]
     sm=smoke('capb' if B else 'caps',(t-(tc-(2.55 if B else 1.75)))*30,M,q,firepos(Mv,I=3200*I),1.,sigma=.55,ero=.72,ns=.15,warp=4.5,split=DT-6)
-    img=ground_shadow(img,np.maximum(sm[0],sm[1]),M,.3); img=over(img,sm[0]); img=over(img,warp(E('t_tor'),M)); img=over(img,warp(E('t_car'),Mc))
-    d_=arm_deg(q) if a<0 else 0; an=min(ANG,key=lambda x:abs(x-d_)); af=warp(E(f't_af_{an}'),Mc); fm=None
-    if on>.01: fs,fm=firelit(M,base[2],Mc); fm=fm*(I*.085); af=af.copy(); af[...,:3]+=fm*af[...,3:4]; ca=warp(E('t_car'),Mc)[...,3:4]; img=img+fs*(I*.13)+fm*ca
+    img=ground_shadow(img,np.maximum(sm[0],sm[1]),M,.3); img=over(img,sm[0]); img=over(img,warp(E(L_+'tor'),M)); img=over(img,warp(E(L_+'car'),Mc))
+    d_=arm_deg(q) if a<0 else 0; an=min(ANG,key=lambda x:abs(x-d_)); af=warp(E(f'{L_}af_{an}'),Mc); fm=None
+    if on>.01: fs,fm=firelit(M,base[2],Mc); fm=fm*(I*.085); af=af.copy(); af[...,:3]+=fm*af[...,3:4]; ca=warp(E(L_+'car'),Mc)[...,3:4]; img=img+fs*(I*.13)+fm*ca
     img=over(img,af)
     # llama y vehiculo
     n=13 if B and q>1.75 else 3 if B and q>.8 else 2 if B else 3; eng=(EB if B else ES)[:n]; hz=blur(np.zeros((H//4,W//4),np.float32),0)
@@ -145,7 +146,7 @@ def tower_scene(t,B):
     if a<=0: el=elem('capb' if B else 'caps',t,*lh,2,lambda T:CTP,mf,72.3 if B else 52.1,.75,M)
     else:
         fl_=lh[1]; el0=E(f"{'capb' if B else 'caps'}_{fl_:04d}",4); pv=CTP.pr((0,0,CZ)); th=math.radians(p['sway']); R=np.float32([[math.cos(th),-math.sin(th),0],[math.sin(th),math.cos(th),0]]); s0=(booster_d2 if B else ship_g2)(fl_/30)['p'][2]-base[2]; R[:,2]=pv[:2]-R[:,:2]@pv[:2]+np.array([0,s0*13.6]); A=cat(cat(M,R),[[1/.75,0,0],[0,1/.75,0]]); el=cv2.warpAffine(el0,np.float32(A),(W,H),flags=cv2.INTER_CUBIC)
-    img=over(img,el); near=warp(E(f't_an_{an}'),Mc); near=near.copy()
+    img=over(img,el); near=warp(E(f'{L_}an_{an}'),Mc); near=near.copy()
     if on>.01: near[...,:3]+=fm*near[...,3:4]
     img=over(img,near); img=over(img,sm[1])
     img=shimmer(img,t,.45,sc=1.6)
@@ -189,7 +190,7 @@ def _cam_f(C,f): c=C.scaled(f); c.c=c.c-np.array([0,0,ZP-10.+.0])+np.array([0,0,
 T_LO=9.70
 def h_lo(t): u=max(0,t-T_LO); return 4.6*u**2.05
 def sB2(t):
-    h=h_lo(t); u=(t-9.2)/2.15; k=lerp(.565,.60,ease(9.2,11.3,t)); z=lerp(92,97,ease(9.6,11.4,t)); c=CTP.pr((0,0,z)); M=view(c[0]+40,c[1],k,t,3.2,2.6); C=vcam(M); Mv=pose((0,0,ZP+h)); fr=(t-(T_LO-2.35))*30
+    h=h_lo(t); u=(t-9.2)/2.15; k=lerp(.565,.60,ease(9.2,11.3,t)); z=lerp(80,90,ease(9.6,11.4,t)); c=CTP.pr((0,0,z)); M=view(c[0]+40,c[1],k,t,3.2,2.6); C=vcam(M); Mv=pose((0,0,ZP+h)); fr=(t-(T_LO-2.35))*30
     img=warp(E('t_env'),M,border=cv2.BORDER_REFLECT_101)[...,:3]; L=firepos(Mv,L_=max(10,min(60,ZP+h)),I=11000); sm=smoke('lanz',fr,M,0,L,1.,sigma=1.15,ero=.70,ns=.115,warp=7.,split=DT-4)
     img=ground_shadow(img,np.maximum(sm[0],sm[1]),M,.45); img=over(img,sm[0]); img=over(img,warp(E('t_tor'),M)); img=over(img,warp(E('g_car'),M)); img=img+firelit(M,ZP+h*.6)[0]*1.5
     pl=jets(Mv,EB,min(70,30+ZP+h),1.1,fl=.12,t=t,ap=1.2,far=.55,fr=4.4); fl=plumes(pl,C,t,zg=.5); img=img+fl
