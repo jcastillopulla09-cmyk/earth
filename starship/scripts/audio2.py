@@ -17,7 +17,7 @@ def wob(dt,k=1.): q=np.arange(0,T+dt,dt); return np.interp(t,q,nz(len(q)))*k
 v=np.zeros((N,2))
 for k,a in VO.items(): put(v,load(f'audio/brian/{k}.mp3'),a)
 v=filt(v,70,'high'); v=v+.22*filt(v,[2600,6500],'band',1)+.10*filt(v,[110,220],'band',1); v/=np.abs(v).max(); g=np.sqrt(filt(v[:,0]**2,18,'low',1).clip(1e-9)); v=v*(np.maximum(g,.05)/.12)[:,None]**-.28; v/=np.abs(v).max(); v=np.tanh(v*1.7)/np.tanh(1.7)
-e=np.sqrt(filt(v[:,0]**2,6,'low').clip(0)); duck=1-.60*np.clip(e/.10,0,1); duck=filt(duck[::-1],5,'low',1)[::-1]; duck=np.clip(duck,.38,1)[:,None]
+e=np.sqrt(filt(v[:,0]**2,6,'low').clip(0)); duck=1-.56*np.clip(e/.10,0,1); duck=filt(duck[::-1],5,'low',1)[::-1]; duck=np.clip(duck,.38,1)[:,None]
 # ---- musica: Re menor a 100 ppm; resuelve en Re mayor con la captura (compas 18 = 43.2 s)
 mu=np.zeros((N,2)); bt=.6; bar=4*bt; mf=lambda n:440*2**((n-69)/12)
 ch=[(38,[62,65,69,74]),(34,[58,62,65,74]),(41,[60,65,69,72]),(36,[60,64,67,72])]; fin=[(38,[62,66,69,74]),(43,[62,67,71,74]),(38,[62,66,69,78])]
@@ -76,8 +76,8 @@ put(mc,servo(.62,210,330),26.95,.030,.1); put(mc,metal(420,.5),27.52,.030,.1)
 for i in range(P.NSAT): a=P.sat_t0(i); q=sec(.09); put(mc,np.sin(2*np.pi*(760+i*9)*q)*np.exp(-q*70)+.7*filt(nz(len(q)),[900,4200],'band')*np.exp(-q*60),a,.036,.15); q=sec(.16); put(mc,filt(nz(len(q)),[300,1100],'band')*np.sin(np.pi*q/.16),a+.02,.020,-.1)
 hs=filt(w2(),[1800,8000],'band'); hs/=hs.std(); mc+=hs*env([(0,0),(6.55,0),(6.7,.020),(7.1,.03),(7.3,0),(25.38,0),(25.5,.050),(27,.006),(27.2,0),(43.05,0),(43.2,.050),(45.5,.0),(50,0)])[:,None]
 fx+=rv(mc,.28)
-mx=v*.64+mu*.47*duck+fx*.64*(.30+.70*duck); f=int(.6*SR); mx[-f:]*=np.linspace(1,0,f)[:,None]; mx=np.tanh(mx*1.05)*.92; wavfile.write('cache/crudo.wav',SR,mx.astype(np.float32))
+mx=v*.64+mu*.66*duck+fx*.64*(.30+.70*duck); f=int(.6*SR); mx[-f:]*=np.linspace(1,0,f)[:,None]; mx=np.tanh(mx*1.05)*.92; wavfile.write('cache/crudo.wav',SR,mx.astype(np.float32))
 j=subprocess.run(['ffmpeg','-hide_banner','-i','cache/crudo.wav','-af','loudnorm=I=-14:TP=-1.5:LRA=9:print_format=json','-f','null','-'],capture_output=True,text=True).stderr; d=json.loads(j[j.rindex('{'):])
 subprocess.run(['ffmpeg','-v','error','-y','-i','cache/crudo.wav','-af',f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={d['input_i']}:measured_TP={d['input_tp']}:measured_LRA={d['input_lra']}:measured_thresh={d['input_thresh']}:offset={d['target_offset']}",'-ar','48000','audio/mezcla.wav'])
 print({k:d[k] for k in('input_i','input_tp','output_i')}); r=lambda x:[round(20*np.log10(np.sqrt((x[int(a*SR):int((a+1)*SR)]**2).mean())+1e-9)) for a in(1,5,8,10,15,22,25,28,34,39,42,44,47)]
-print('voz',r(v*.64));print('mus',r(mu*.47*duck));print('fx',r(fx*.64*(.30+.70*duck)))
+print('voz',r(v*.64));print('mus',r(mu*.66*duck));print('fx',r(fx*.64*(.30+.70*duck)))

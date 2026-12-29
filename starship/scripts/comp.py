@@ -136,7 +136,7 @@ def tower_scene(t,B):
     n=13 if B and q>1.75 else 3 if B and q>.8 else 2 if B else 3; eng=(EB if B else ES)[:n]; hz=blur(np.zeros((H//4,W//4),np.float32),0)
     if on>.01:
         fl=plumes(jets(Mv,eng,min(46 if n>3 else 38,base[2]-6),2.3*on*(1 if n<4 else .7),r=.76 if n<4 else .66,fl=.16,t=t,ap=1.5,far=.30*on,fr=1.9 if n<4 else 3.2),C,t,zg=.5); img=img+fl
-        g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),16); hz=np.clip(g*2.2,0,1); img=shimmer(img,t,2.4*on,cv2.resize(hz,(W,H)))
+        g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),16); hz=np.clip(g*2.2,0,1); img=shimmer(img,t,1.3*on,cv2.resize(hz,(W,H)))
     mf=lambda T:(lambda q_:pose(q_['p'],q_['tilt'],q_['roll'],zc=30))((booster_d2 if B else ship_g2)(T)); lh=(621,761) if B else (1215,1295)
     if a<=0: el=elem('capb' if B else 'caps',t,*lh,2,lambda T:CTP,mf,72.3 if B else 52.1,.75,M)
     else:
@@ -152,7 +152,7 @@ def sA(t):
     img=warp(E('a_fon'),M,border=cv2.BORDER_REFLECT_101)[...,:3]; d_=min((6,7,8,9,10),key=lambda x:abs(x-deg_a(t))); I=1+.10*math.sin(t*41)*math.sin(t*17)
     zz=[80,95,112]; i=0 if z<95 else 1; a=np.clip((z-zz[i])/(zz[i+1]-zz[i]),0,1); M2=M.copy(); M2[:,:2]*=2; fm=(warp(E(f'a_f_{zz[i]}'),M2)[...,:3]*(1-a)+warp(E(f'a_f_{zz[i+1]}'),M2)[...,:3]*a)*.12*I
     img=over(img,warp(E(f'a_af_{d_}'),M))+fm; Mv=pose((0,0,z),ti,ro,zc=25); fl=plumes(jets(Mv,ES[:3],44,2.3*I,r=.74,fl=.16,t=t,far=.30,fr=1.9),C,t)
-    img=img+fl; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),22); img=shimmer(img,t,3.2,cv2.resize(np.clip(g*2.0,0,1),(W,H))); el=elem('a_nav',t,0,120,2,lambda T:C0,lambda T:(lambda z_,ti_,ro_:pose((0,0,z_),ti_,ro_,zc=25))(*ship_a(T)),52.1,.85,M); img=over(img,el)
+    img=img+fl; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),22); img=shimmer(img,t,1.7,cv2.resize(np.clip(g*2.0,0,1),(W,H))); el=elem('a_nav',t,0,120,2,lambda T:C0,lambda T:(lambda z_,ti_,ro_:pose((0,0,z_),ti_,ro_,zc=25))(*ship_a(T)),52.1,.85,M); img=over(img,el)
     nr=warp(E(f'a_an_{d_}'),M).copy(); nr[...,:3]+=fm*nr[...,3:4]; img=over(img,nr)
     img=blur(img,2.6*(1-ease(0,.45,t))); k=ease(3.72,4.02,t); img=img*(1+1.2*k)+np.float32([3.2,2.75,2.3])*(k**2.2); return img,dict(expo=1-.10*ease(0,.5,t))
 def sB0(t):
