@@ -199,7 +199,7 @@ def sB2(t):
 def ice(img,t,Mv,C,n=150,t0=T_LO-.9,sc=1.):
     r=np.random.default_rng(6); o=np.zeros((H,W,3),np.float32)
     for i in range(n):
-        a0=t0+r.random()*2.2; d=t-a0; th=r.uniform(-3.0,.6); z=r.uniform(20,112); s_=r.uniform(.15,.75); v=r.uniform(.5,3); b=r.uniform(.6,1.5)
+        a0=t0+r.random()*2.2; d=t-a0; th=r.uniform(-3.0,.6); z=r.uniform(20,112); s_=r.uniform(.15,.75); v=r.uniform(.5,3); b=r.uniform(.35,.9)
         if d<0 or d>2.6: continue
         p=xf(Mv,[[4.7*math.cos(th),4.7*math.sin(th),z]])[0]*1.; p=p+np.array([math.cos(th),math.sin(th),0])*v*d; p0=p-np.array([0,0,4.9*d*d]); p1=p-np.array([0,0,4.9*(d+1/60)**2])
         if p0[2]<3: continue
