@@ -25,10 +25,11 @@ def marisma(seed=11):
     cr=np.abs(W_+.35*B); creek=np.where((u>120),(cr-.055)*26,9.)                                     # esteros finos
     h=np.minimum(h,np.clip(dist/26,-1,3)+.25*C_*.2); h=np.minimum(h,np.clip(creek,-.4,3)+np.clip((300-u)/60,0,5))
     pad=np.maximum(np.abs(u+4)-88,np.abs(v-6)-92)+7*W_; h=np.maximum(h,np.clip(1.2-pad/26,-9,1.4)); road=np.abs(v-(-70-.16*u+22*np.sin(u/210)))-6; h=np.maximum(h,np.where(u>-460,.7-np.clip(road/9,0,9),-9)*(u<1500)-(u>=1500)*9)
+    p2=np.maximum(np.abs(u-3130)-330,np.abs(v-120)-620)+90*W_+40*B; h=np.maximum(h,np.clip(.95-p2/70,-9,1.)); p3=np.abs(v-(-560-.02*u+60*np.sin(u/600)))-14+6*W_; h=np.maximum(h,np.clip(.8-p3/16,-9,.8)*((u>1500)&(u<3300))-9*((u<=1500)|(u>=3300)))
     water=np.clip(.5-h*9,0,1); wet=np.clip(1-h*2.6,0,1); veg=np.clip(.5+.42*B+.30*C_+.45*W_-1.3*np.clip(1.-pad/34,0,1)-.9*np.clip(1-h*4.2,0,1)-1.2*np.clip(1-road/7,0,1),0,1); sand=np.clip(.40+.55*A-.25*B+.9*np.clip(1-pad/60,0,1),0,1)
     return np.stack([water,veg,sand,wet],-1).astype(np.float32),h
 def suelo(c,root):
-    m4,h=marisma(); im=bpy.data.images.new('marisma',NV,NU,alpha=True,float_buffer=False); im.colorspace_settings.name='Non-Color'; im.alpha_mode='CHANNEL_PACKED'; im.pixels.foreach_set(m4.ravel()); im.pack()
+    m4,h=marisma(); globals()['MAPA']=m4; im=bpy.data.images.new('marisma',NV,NU,alpha=True,float_buffer=False); im.colorspace_settings.name='Non-Color'; im.alpha_mode='CHANNEL_PACKED'; im.pixels.foreach_set(m4.ravel()); im.pack()
     m,n,out=material('marisma'); g=n.new('ShaderNodeNewGeometry').outputs['Position']; fu=n.vm('DOT_PRODUCT',g,(*F2,0)); fv=n.vm('DOT_PRODUCT',g,(*R2,0)); uv=n.xyz(n.m('DIVIDE',n.m('ADD',fv,VH),2*VH),n.m('DIVIDE',n.m('SUBTRACT',fu,U0),U1-U0),0)
     t=n.new('ShaderNodeTexImage'); t.image=im; t.interpolation='Cubic'; t.extension='EXTEND'; n.set(t.inputs[0],uv); q=n.new('ShaderNodeSeparateColor'); n.set(q.inputs[0],t.outputs[0]); wat,veg,sand=q.outputs[0],q.outputs[1],q.outputs[2]; wet=t.outputs[1]
     f1=n.noise(g,.45,6,.66,.4); f2=n.noise(g,2.6,5,.66); f3=n.noise(g,.06,5,.6,.5); f4=n.noise(g,9.,3,.7)
@@ -133,9 +134,33 @@ def equipo(c,M,XM):
     # camionetas angulares alrededor de la torre y en primer plano
     n=0
     for (f,l,a,dk) in((-27,-6,.35,0),(-31,3,.5,1),(-24,17,2.5,0),(-36.5,-25,.10,0),(-36.8,-21.2,.13,1),(-36.4,-17.4,.09,0),(-36.7,-13.6,.12,0),(10,27,1.8,1),(15,30,1.9,0),(-14,-30,.9,0),(-60,-8,.12,0),(-66,14,3.3,1),(-74,-22,.1,0),(-70,-40,1.4,0)): X.truck(f'CTB{n}',c,None,XM,tuple(W3(f,l,.12)),P.AZT+a,bool(dk),getattr(P,'LUCES',0.)); n+=1
-    # edificios lejanos y casas
-    for (f,l,w,h) in((3050,215,62,92),(3080,140,56,72),(3150,262,130,24),(3000,330,160,14),(3300,60,190,10),(2900,-420,240,9)): Hz.box(W3(f,l,h/2),(70,w,h),q,bevel=.5)
-    for i in range(46): f=rng.uniform(2500,4200); l=rng.uniform(-.13,.2)*f; h=rng.uniform(4,11); Hz.box(W3(f,l,h/2),(16,rng.uniform(10,34),h),q)
+    # edificios lejanos: naves altas de montaje con portones, paneles, anexos y equipos de techo
+    seco=lambda f,l:MAPA[int(np.clip((f-U0)/(U1-U0)*NU,0,NU-1)),int(np.clip((l+VH)/(2*VH)*NV,0,NV-1)),0]<.25
+    Fo,Gc,Ve,Vi=(Batch() for _ in range(4)); qx=lambda f,l,z=0.: W3(f,l,z)
+    for (f,l,w,h,np_) in((3050,215,62,92,2),(3080,140,56,72,1)):
+        Gc.box(qx(f,l,h/2),(70,w,h),q,bevel=.6); face=f-35.6; Fo.box(qx(f,l,h+.9),(71.5,w+1.6,1.8),q); Fo.box(qx(f,l,3.2),(71.2,w+1.2,6.4),q)
+        for k in range(1,int(w/7)): Hz.box(qx(face,l-w/2+k*7,h/2),(.8,.55,h-2),q)
+        for z in np.arange(14,h-3,13): Hz.box(qx(face,l,z),(.8,w-1,.7),q)
+        for k in range(np_):
+            c0=l+(k-(np_-1)/2)*w*.46; dw=w*(.34 if np_>1 else .46); dh=h*.80; Fo.box(qx(face-.3,c0,dh/2),(1.2,dw,dh),q)
+            for z in np.arange(8,dh-2,8.5): Hz.box(qx(face-.9,c0,z),(.5,dw-1.2,.55),q)
+        Vi.box(qx(face-.2,l,h-5.5),(1.,w*.86,2.4),q)
+        for k in range(5): Fo.box(qx(f+rng.uniform(-24,24),l+rng.uniform(-.4,.4)*w,h+3.2),(7,5,4),q)
+        G.path([qx(f,l+w*.3,h),qx(f,l+w*.3,h+16)],.45,6,r2=.2)
+    for (f,l,w,h,d_) in((3000,262,38,24,40),(2990,300,30,17,34),(3010,88,34,20,36),(2985,52,44,13,30),(3020,345,60,11,40),(3040,-60,70,12,40),(3200,-180,52,15,40),(2950,410,46,13,36),(3120,455,34,20,30)):
+        (Gc if h>14 else Hz).box(qx(f,l,h/2),(d_,w,h),q,bevel=.4); Fo.box(qx(f,l,h+.5),(d_+1,w+1,1.),q); Vi.box(qx(f-d_/2-.2,l,h*.62),(.6,w*.8,1.8),q)
+        for k in range(int(w/11)): Fo.box(qx(f-d_/2-.3,l-w/2+6+k*11,3.),(.8,5.,6.),q)
+    for i in range(70):
+        f=rng.uniform(2350,4300); l=rng.uniform(-.16,.22)*f; h=rng.uniform(3.2,6.5); w=rng.uniform(8,20); q3=rotz(rng.uniform(0,3)); f=rng.uniform(2830,3440) if i%4 else f; l=rng.uniform(-430,680) if i%4 else l
+        if not seco(f,l): continue
+        (Hz,Gc,Fo)[int(rng.choice(3,p=(.5,.35,.15)))].box(qx(f,l,h/2+.4),(w,w*.6,h),q3); Fo.box(qx(f,l,h+.9),(w+1.2,w*.6+1.2,.9),q3)
+    for i in range(170):                                       # manchas de matorral bajo
+        f0=rng.uniform(1300,3900); l0=rng.uniform(-.2,.26)*f0
+        for k in range(int(rng.integers(3,12))):
+            f,l=f0+rng.normal(0,26),l0+rng.normal(0,11)
+            if not seco(f,l): continue
+            r=rng.uniform(1.,3.6); Ve.rev([(r,-.2),(r*1.04,r*.12),(r*.72,r*.34),(r*.35,r*.46),(.01,r*.49)],7,tuple(qx(f,l,0)))
+    for nm_,b_,mt_ in(('foso',Fo,'fach_osc'),('gc',Gc,'fach_clara'),('ve',Ve,'mata'),('vi',Vi,'glass')): b_.out('eqf_'+nm_,c,M[mt_],nm_=='ve',root)
     for i in range(9): p=W3(2700+i*150,-300+i*95); G.path([p,p+[0,0,34]],.5,6)
     for nm,b,mt,sm in(('blanco',W,'white',1),('osc',D,'darks',0),('tubos',Pp,'pipe',1),('galv',G,'galv',0),('grua',Y,'white',0),('cn',Cn,'conc',0),('luz',L,'lamp',0),('nar',Or,'naranja',0),('gris',Hz,'gris',0)): b.out('eq_'+nm,c,M[mt],bool(sm),root)
     return root
@@ -149,7 +174,7 @@ def rehacer(c,XM,quick=False,plantas=True):
     for r in('ENTORNO','PLATAFORMA'):
         for o in list(bpy.data.objects[r].children_recursive): bpy.data.objects.remove(o)
         bpy.data.objects.remove(bpy.data.objects[r])
-    M['anillo']=simple('anillo_acero',(.16,.145,.13),.62,.35,.010,.7,.40); M['naranja']=simple('pintura_naranja',(.40,.13,.03),.5,0,.004,2,.2); M['gris']=simple('fachada_gris',(.30,.30,.30),.7,0,.004,.05,.12)
+    M['anillo']=simple('anillo_acero',(.16,.145,.13),.62,.35,.010,.7,.40); M['naranja']=simple('pintura_naranja',(.40,.13,.03),.5,0,.004,2,.2); M['gris']=simple('fachada_gris',(.25,.25,.25),.7,0,.004,.05,.16); M['fach_osc']=simple('fachada_osc',(.060,.064,.072),.6,.1,.004,.05,.2); M['fach_clara']=simple('fachada_clara',(.42,.42,.41),.65,0,.004,.05,.14); M['mata']=simple('mata_v',(.024,.034,.014),.9,0,.3,.6,.4)
     root=empty('ENTORNO',c); m4,h=suelo(c,root); B=Batch(); n=72; a=np.arange(n)/n*TAU; r=1/np.maximum(np.abs(np.cos(a))/70,np.abs(np.sin(a))/78); r=np.minimum(r,86)*(1+.03*np.sin(a*7)+.02*np.sin(a*13+1)); V=[W3(-4+r[i]*math.cos(a[i]),6+r[i]*math.sin(a[i]),.10) for i in range(n)]+[W3(-4,6,.10)]; B.add(V,[[i,(i+1)%n,n] for i in range(n)]); B.add(V[:n]+[v*[1,1,0]-[0,0,.6] for v in V[:n]],[[i,n+i,n+(i+1)%n,(i+1)%n] for i in range(n)]); o=B.out('losa_v3',c,losa_mat(),False,root)
     if o is not None and o.data.polygons[0].normal.z<0: o.data.flip_normals()
     anillo(c,M); e=equipo(c,M,XM); e.parent=root
