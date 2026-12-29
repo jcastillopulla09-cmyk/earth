@@ -132,7 +132,7 @@ def tower_scene(t,B):
     on=1. if q>0 else math.exp(-a*26); I=on*(1.15 if B and q>1.75 else .62); base=p['p']; Mv=pose(base,p['tilt'],p['roll'],zc=30)
     dz=np.float32([[1,0,0],[0,1,-car_dz(q)*13.6*k+p['sag']*13.6*k]]); Mc=M.copy(); Mc[1,2]+=dz[1,2]
     img=warp(E(L_+'env'),M,border=cv2.BORDER_REFLECT_101)[...,:3]
-    sm=smoke('capb' if B else 'caps',(t-(tc-(2.55 if B else 1.75)))*30,M,q,firepos(Mv,I=3200*I),1.,sigma=.55,ero=.72,ns=.15,warp=4.5,split=DT-6,**({} if B else dict(sun=sv(*SUN_G),sc=(2.9,1.72,1.02),sky=(.44,.42,.50),gr=(.22,.15,.10))))
+    sm=smoke('capb' if B else 'caps',(t-(tc-(2.55 if B else 1.75)))*30,M,q,firepos(Mv,I=3200*I),1.,sigma=.55*(lerp(1,.45,ease(25.7,27.6,t)) if B else lerp(1,.16,ease(43.5,46.6,t))),ero=lerp(.72,.30,ease(25.7,27.2,t)) if B else lerp(.72,.22,ease(43.5,45.6,t)),ns=.15,warp=4.5,split=DT-6,**({} if B else dict(sun=sv(*SUN_G),sc=(2.9,1.72,1.02),sky=(.44,.42,.50),gr=(.22,.15,.10))))
     img=ground_shadow(img,np.maximum(sm[0],sm[1]),M,.3); img=over(img,sm[0]); img=over(img,warp(E(L_+'tor'),M)); img=over(img,warp(E(L_+'car'),Mc))
     d_=arm_deg(q) if a<0 else 0; an=min(ANG,key=lambda x:abs(x-d_)); af=warp(E(f'{L_}af_{an}'),Mc); fm=None
     if on>.01: fs,fm=firelit(M,base[2],Mc); fm=fm*(I*.085); fm=fm/(1+fm.max(2,keepdims=True)/.34); af=af.copy(); af[...,:3]+=fm*af[...,3:4]; ca=warp(E(L_+'car'),Mc)[...,3:4]; img=img+fs*(I*.13)+fm*ca
@@ -287,7 +287,7 @@ def sparks(img,t,C,t0,z,I,n=170):
         f=lambda q:np.array([4.5*math.cos(th)+v*q*math.cos(th),4.5*math.sin(th)+v*q*math.sin(th),z+vz*q]); a_,b_=C.pr(f(d)),C.pr(f(d+1/60)); e=br*math.exp(-d*1.6); cv2.line(o,(int(a_[0]*8),int(a_[1]*8)),(int(b_[0]*8),int(b_[1]*8)),(e*1.05,e*.95,e*.85),int(w_),cv2.LINE_AA,3)
     return img+o*I
 def sD1(t):
-    C=cam_d1(t); p=fall(t); s_=shake(t,6.)+vib(t,1.5+2.5*(t>19.75)); S=np.float32([[1,0,s_[0]],[0,1,s_[1]]]); C2=object.__new__(Cam); C2.__dict__.update(C.__dict__); C2.cx+=s_[0]; C2.cy+=s_[1]; u=(t-17)/3.7; img=skyp('d1',t,40-90*u,-120+250*u); img=over(img,cloudlayer(C2,1750,2100,.50,.014,1/130.,(700,140),6.5,SUNV,reach=9000)); el=elem('cai',t,510,622,2,cam_d1,lambda T:(lambda q_:pose((0,0,q_['z']),q_['tilt'],q_['yaw'],q_['tilt']*.6,zc=36))(fall(T)),72.3,.8,S); I=float(ss(19.75,19.98,t)); Mv=pose((0,0,p['z']),p['tilt'],p['yaw'],p['tilt']*.6,zc=36)
+    C=cam_d1(t); p=fall(t); s_=shake(t,6.)+vib(t,1.5+2.5*(t>19.75))+np.array([0.,-168.]); S=np.float32([[1,0,s_[0]],[0,1,s_[1]]]); C2=object.__new__(Cam); C2.__dict__.update(C.__dict__); C2.cx+=s_[0]; C2.cy+=s_[1]; u=(t-17)/3.7; img=skyp('d1',t,40-90*u,-120+250*u); img=over(img,cloudlayer(C2,1750,2100,.50,.014,1/130.,(700,140),6.5,SUNV,reach=9000)); el=elem('cai',t,510,622,2,cam_d1,lambda T:(lambda q_:pose((0,0,q_['z']),q_['tilt'],q_['yaw'],q_['tilt']*.6,zc=36))(fall(T)),72.3,.8,S); I=float(ss(19.75,19.98,t)); Mv=pose((0,0,p['z']),p['tilt'],p['yaw'],p['tilt']*.6,zc=36)
     # condensacion en las rejillas
     if I>0: fl=plumes(jets(Mv,EB[:13],62,1.25*I,fl=.18,t=t,ap=1.5,far=.35*I,fr=3.2),C2,t); img=img+fl; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),20); hz=cv2.resize(np.clip(g*2,0,1),(W,H))
     if I>0: img=shimmer(img,t,2.6,hz)
