@@ -316,7 +316,7 @@ def n3(x,y,z):
     g=lambda k:(n[k&127][Y,X]*(1-a)+n[k&127][Y,X1]*a)*(1-b)+(n[k&127][Y1,X]*(1-a)+n[k&127][Y1,X1]*a)*b; return g(Z)*(1-c)+g(Z+1)*c
 def sF(t):
     C=cam_f(); f3=(t*30-954)/3; i=int(np.clip(math.floor(f3),0,43)); w_=float(np.clip(f3-i,0,1)); f0,f1=954+3*i,954+3*min(i+1,43); cold=E(f'pf_{f0:04d}',6)*(1-w_)+E(f'pf_{f1:04d}',6)*w_; hot=E(f'pc_{f0:04d}',6)*(1-w_)+E(f'pc_{f1:04d}',6)*w_; cold,hot=(cv2.resize(a,(C.W,C.H),interpolation=cv2.INTER_CUBIC) for a in(cold,hot))
-    k=ease(32.0,34.0,t); g=.12+.88*k; fade=ease(35.5,36.1,t); fl=1+.14*math.sin(t*23)+.10*math.sin(t*41+1)+.07*math.sin(t*67); vb=vib(t,.5+3.2*k)+shake(t,3); S=np.float32([[1,0,-32+vb[0]],[0,1,-57+vb[1]]])
+    k=ease(32.0,34.0,t); g=.12+.88*k; fade=ease(35.5,36.1,t); fl=1+.040*math.sin(t*7.3)+.028*math.sin(t*13.1+1)+.014*math.sin(t*31); vb=vib(t,.5+3.2*k)+shake(t,3); S=np.float32([[1,0,-32+vb[0]],[0,1,-57+vb[1]]])
     q=.25; hh,ww=int(C.H*q),int(C.W*q); al=cv2.resize(cold[...,3],(ww,hh),interpolation=cv2.INTER_AREA); Y,X=np.mgrid[0:hh,0:ww].astype(np.float32); u,v=X/ww,Y/ww
     # direccion del aire en imagen: de barlovento (+X) a sotavento (-X)
     a_,b_=C.pr((0,6,4.)),C.pr((-1.,6,4.)); d=nrm((b_-a_)[:2]); n_=np.array([-d[1],d[0]]); s_=(u*d[0]+v*d[1]); m=(u*n_[0]+v*n_[1])
