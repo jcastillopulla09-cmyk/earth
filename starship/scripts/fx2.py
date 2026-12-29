@@ -52,7 +52,10 @@ def earth(cam,sun,center,right,sunI=22.,clouds_=.35,detail=1.,expo=1.,t=0):
     """cam.c en km (centro de la Tierra = 0). center/right: ejes del disco de la foto en el mundo."""
     if 'i' not in _E:
         g=cv2.imread(f'{R0}/cache/earth.jpg')[:,:,::-1].astype(np.float32)/255; m=g.sum(2)>.12; xs=np.where(m.mean(0)>.002)[0]; ys=np.where(m.mean(1)>.002)[0]
-        _E['b']=f32([(xs[0]+xs[-1])/2,(ys[0]+ys[-1])/2,(xs[-1]-xs[0]+ys[-1]-ys[0])/4*.999]); _E['i']=f32(g**2.2)
+        _E['b']=f32([(xs[0]+xs[-1])/2,(ys[0]+ys[-1])/2,(xs[-1]-xs[0]+ys[-1]-ys[0])/4*.999]); g=g**2.2
+        # quita la bruma propia de la foto: oceano profundo y nubes con mas contraste
+        l0=g.mean(2,keepdims=True); k_=np.clip(1-l0/.42,0,1)**.8; nub=np.clip((g[...,:1]-.045)/.33,0,1); nub=nub*nub*(3-2*nub); mar=np.float32([.0032,.0145,.038])*(.55+l0*4.5); det=l0-cv2.GaussianBlur(l0,(0,0),6)[...,None]
+        g=mar*(1-nub)+np.float32([.60,.62,.65])*(.35+1.15*l0)*nub; g=np.clip(g+det*(.35+.9*nub),.001,None); _E['i']=f32(g)
     c=nrm(center); r=nrm(np.asarray(right,float)-np.dot(right,c)*c); u=np.cross(c,r); o=np.empty((cam.H,cam.W,3),np.float32)
     L.earth_render(P(_E['i']),_E['i'].shape[0],P(_E['b']),P(f32([*c,*r,*u])),P(cam.a()),cam.W,cam.H,P(f32(nrm(sun))),sunI,clouds_,detail,t,expo,P(o)); return o
 def earth_axes(U,fwd,px,py,head=0.,adv=0.):

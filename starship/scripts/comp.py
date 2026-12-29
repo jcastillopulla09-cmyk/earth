@@ -132,7 +132,7 @@ def tower_scene(t,B):
     on=1. if q>0 else math.exp(-a*26); I=on*(1.15 if B and q>1.75 else .62); base=p['p']; Mv=pose(base,p['tilt'],p['roll'],zc=30)
     dz=np.float32([[1,0,0],[0,1,-car_dz(q)*13.6*k+p['sag']*13.6*k]]); Mc=M.copy(); Mc[1,2]+=dz[1,2]
     img=warp(E(L_+'env'),M,border=cv2.BORDER_REFLECT_101)[...,:3]
-    sm=smoke('capb' if B else 'caps',(t-(tc-(2.55 if B else 1.75)))*30,M,q,firepos(Mv,I=3200*I),1.,sigma=.55,ero=.72,ns=.15,warp=4.5,split=DT-6)
+    sm=smoke('capb' if B else 'caps',(t-(tc-(2.55 if B else 1.75)))*30,M,q,firepos(Mv,I=3200*I),1.,sigma=.55,ero=.72,ns=.15,warp=4.5,split=DT-6,**({} if B else dict(sun=sv(*SUN_G),sc=(2.9,1.72,1.02),sky=(.44,.42,.50),gr=(.22,.15,.10))))
     img=ground_shadow(img,np.maximum(sm[0],sm[1]),M,.3); img=over(img,sm[0]); img=over(img,warp(E(L_+'tor'),M)); img=over(img,warp(E(L_+'car'),Mc))
     d_=arm_deg(q) if a<0 else 0; an=min(ANG,key=lambda x:abs(x-d_)); af=warp(E(f'{L_}af_{an}'),Mc); fm=None
     if on>.01: fs,fm=firelit(M,base[2],Mc); fm=fm*(I*.085); af=af.copy(); af[...,:3]+=fm*af[...,3:4]; ca=warp(E(L_+'car'),Mc)[...,3:4]; img=img+fs*(I*.13)+fm*ca
@@ -348,7 +348,7 @@ def dirt(img,t):
     g=cv2.resize(cv2.GaussianBlur(cv2.resize(img,(W//8,H//8),interpolation=cv2.INTER_AREA),(0,0),22),(W,H)); return img*(1-.10*_h['dirt'])+g*_h['dirt']*.22
 def sG1(t):
     C=cam_g1(t); p=belly(t); s_=shake(t,5.5)+vib(t,1.2+2.2*(t>38.55)); S=np.float32([[1,0,s_[0]],[0,1,s_[1]]]); C2=object.__new__(Cam); C2.__dict__.update(C.__dict__); C2.cx+=s_[0]; C2.cy+=s_[1]; u=(t-36)/4.5; img=skyp('g1',t,-90+170*u,-150+290*u)
-    Cc=object.__new__(Cam); Cc.__dict__.update(C2.__dict__); Cc.c=np.array([0,0,0.]); Cc.F=C2.F*.55; Cc.cy=C2.cy+ -520*u+200; Cc.cx=C2.cx+130*u; img=over(img,cloudlayer(Cc,1800,2250,.50,.010,1/210.,(420,60),10,sv(33,-118),reach=9000)); M=R4(p['bank'],'X')@R4(p['ang'],'Y')@T4(0,0,-24); I=float(ss(38.55,38.8,t)); el=full(E(f'vol_{int(np.clip(round(t*30),1074,1216)):04d}',4),.8,S); hz=None
+    Cc=object.__new__(Cam); Cc.__dict__.update(C2.__dict__); Cc.c=np.array([0,0,0.]); Cc.F=C2.F*.55; Cc.cy=C2.cy+ -520*u+200; Cc.cx=C2.cx+130*u; img=over(img,cloudlayer(Cc,1800,2250,.50,.010,1/210.,(420,60),10,sv(13,-118),reach=9000,sun_c=(3.5,2.35,1.55),sky=(.62,.64,.82),ground=(.36,.33,.34))); M=R4(p['bank'],'X')@R4(p['ang'],'Y')@T4(0,0,-24); I=float(ss(38.55,38.8,t)); el=full(E(f'vol_{int(np.clip(round(t*30),1074,1216)):04d}',4),.8,S); hz=None
     if I>0: fl=plumes(jets(M,ES[:3],lerp(8,62,I),2.3*I,r=.76,fl=.2,t=t,ap=1.6,far=.30*I,fr=2.0),C2,t); img=img+fl; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),20); hz=cv2.resize(np.clip(g*2,0,1),(W,H))
     if hz is not None: img=shimmer(img,t,2.6,hz)
     img=over(img,el)
