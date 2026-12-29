@@ -107,10 +107,11 @@ def equipo(c,M,XM):
     for (f,l,h,w,dp) in((20,58,5.5,16,9),(44,66,7,12,10),(-20,70,4,10,7),(78,20,6,22,10),(36,-72,4.5,12,8)): Cn.box(W3(f,l,h/2),(dp,w,h),rotz(math.atan2(F2[1],F2[0])),bevel=.05); Hz.box(W3(f,l,h+.12),(dp+.6,w+.6,.24),rotz(math.atan2(F2[1],F2[0])),bevel=.03); [D.box(W3(f+rng.uniform(-3,3),l+rng.uniform(-4,4),h+.7),(1.6,1.3,1.1),rotz(.6),bevel=.05) for _ in range(3)]
     q=rotz(math.atan2(F2[1],F2[0])+.05)
     for i in range(16): (Or if i%5==0 else W if i%3 else Hz).box(W3(-30+(i%6)*3.0+rng.uniform(-.2,.2),-56-7*(i//6),1.35+2.62*(i%4==3)*0),(2.44,6.06,2.6),q,bevel=.04)
-    for i in range(130):                                       # material suelto
-        f,l=rng.uniform(-62,86),rng.uniform(-78,80)
-        if math.hypot(f,l)<24 or abs(f-3)<14 and -34<l<-8: continue
-        s=rng.uniform(.5,2.4,3)*[1,1,.65]; (D,W,Or,G,Cn)[int(rng.choice(5,p=(.34,.2,.1,.16,.2)))].box(W3(f,l,s[2]/2+.1),tuple(s),rotz(rng.uniform(0,3)),bevel=.05)
+    cen=[(-24,-52),(-12,-60),(18,-40),(30,28),(8,50),(-20,48),(52,-30),(62,12),(-44,60),(26,62)]
+    for i in range(95):                                       # material paletizado, en grupos ordenados junto a las casetas
+        f0,l0=cen[i%len(cen)]; f,l=f0+((i//10)%4)*2.1+rng.normal(0,.12),l0+((i//40)*2.3)+rng.normal(0,.12)
+        s=np.array([1.2,1.0,rng.choice([.35,.7,1.05,1.4])])*rng.uniform(.85,1.1); az_=rotz(math.atan2(F2[1],F2[0])+rng.normal(0,.06)); D.box(W3(f,l,.17),(1.25,1.05,.14),az_); (D,Hz,Or,G,Cn)[int(rng.choice(5,p=(.38,.22,.07,.15,.18)))].box(W3(f,l,s[2]/2+.24),tuple(s),az_,bevel=.05)
+    for i in range(26): f,l=(-52,-20+i*2.6) if i<14 else (-12+(i-14)*2.6,40); Or.path([W3(f,l,.1),W3(f,l,.82)],.17,10,r2=.03)      # conos
     for i in range(14): f,l=rng.uniform(-50,80),rng.choice([-1,1])*rng.uniform(26,76); a=rng.uniform(0,3); [Pp.path([W3(f,l+k*.5,.35),W3(f,l+k*.5,.35)+np.array([math.cos(a),math.sin(a),0])*rng.uniform(6,12)],.17,8) for k in range(4)]
     # mastiles de luz
     for f,l in((-52,-30),(-52,44),(40,-46),(48,38),(96,-20),(12,82)):
@@ -131,7 +132,7 @@ def equipo(c,M,XM):
     Wh.out('autos2_r',c,M['rubber'],False,root); Gl.out('autos2_v',c,M['glass'],False,root)
     # camionetas angulares alrededor de la torre y en primer plano
     n=0
-    for (f,l,a,dk) in((-27,-6,.35,0),(-31,3,.5,1),(-24,17,2.5,0),(-38,-24,.2,0),(-40,-20.4,.2,1),(-42,-16.8,.2,0),(-44,-13.2,.2,0),(10,27,1.8,1),(15,30,1.9,0),(-14,-30,.9,0),(-60,-8,.12,0),(-66,14,3.3,1),(-74,-22,.1,0),(-70,-40,1.4,0)): X.truck(f'CTB{n}',c,None,XM,tuple(W3(f,l,.12)),P.AZT+a,bool(dk),getattr(P,'LUCES',0.)); n+=1
+    for (f,l,a,dk) in((-27,-6,.35,0),(-31,3,.5,1),(-24,17,2.5,0),(-36.5,-25,.10,0),(-36.8,-21.2,.13,1),(-36.4,-17.4,.09,0),(-36.7,-13.6,.12,0),(10,27,1.8,1),(15,30,1.9,0),(-14,-30,.9,0),(-60,-8,.12,0),(-66,14,3.3,1),(-74,-22,.1,0),(-70,-40,1.4,0)): X.truck(f'CTB{n}',c,None,XM,tuple(W3(f,l,.12)),P.AZT+a,bool(dk),getattr(P,'LUCES',0.)); n+=1
     # edificios lejanos y casas
     for (f,l,w,h) in((3050,215,62,92),(3080,140,56,72),(3150,262,130,24),(3000,330,160,14),(3300,60,190,10),(2900,-420,240,9)): Hz.box(W3(f,l,h/2),(70,w,h),q,bevel=.5)
     for i in range(46): f=rng.uniform(2500,4200); l=rng.uniform(-.13,.2)*f; h=rng.uniform(4,11); Hz.box(W3(f,l,h/2),(16,rng.uniform(10,34),h),q)
@@ -140,7 +141,7 @@ def equipo(c,M,XM):
     return root
 def matorral(c,m4,rng,quick=False):
     """Matas bajas segun el mapa de vegetacion, en la cuna visible."""
-    import extras as X; n=9000 if quick else 90000; f=-250+1150*rng.random(n)**1.25; l=rng.uniform(-1,1,n)*(f+520)*.20; iu=np.clip(((f-U0)/(U1-U0)*NU).astype(int),0,NU-1); iv=np.clip(((l+VH)/(2*VH)*NV).astype(int),0,NV-1); ok=(m4[iu,iv,1]>.30+.45*rng.random(n))&(m4[iu,iv,0]<.3); f,l=f[ok],l[ok]; p=f[:,None]*F2+l[:,None]*R2; h=rng.random(len(p))<.3
+    import extras as X; n=9000 if quick else 90000; f=-250+1150*rng.random(n)**1.25; l=rng.uniform(-1,1,n)*(f+520)*.20; iu=np.clip(((f-U0)/(U1-U0)*NU).astype(int),0,NU-1); iv=np.clip(((l+VH)/(2*VH)*NV).astype(int),0,NV-1); ok=(m4[iu,iv,1]>.30+.45*rng.random(n))&(m4[iu,iv,0]<.3)&~((np.abs(f+4)<74)&(np.abs(l-6)<82)); f,l=f[ok],l[ok]; p=f[:,None]*F2+l[:,None]*R2; h=rng.random(len(p))<.3
     X.meadow(c,None,rng,p[~h],.42,.035,9,'pradera_m',.30); X.meadow(c,None,rng,p[h],.85,.06,11,'pradera_n',.22)
 def rehacer(c,XM,quick=False,plantas=True):
     """Sustituye entorno y plataforma del sitio por la base v3 y oscurece la torre."""
@@ -149,7 +150,7 @@ def rehacer(c,XM,quick=False,plantas=True):
         for o in list(bpy.data.objects[r].children_recursive): bpy.data.objects.remove(o)
         bpy.data.objects.remove(bpy.data.objects[r])
     M['anillo']=simple('anillo_acero',(.16,.145,.13),.62,.35,.010,.7,.40); M['naranja']=simple('pintura_naranja',(.40,.13,.03),.5,0,.004,2,.2); M['gris']=simple('fachada_gris',(.30,.30,.30),.7,0,.004,.05,.12)
-    root=empty('ENTORNO',c); m4,h=suelo(c,root); B=Batch(); n=72; a=np.arange(n)/n*TAU; r=1/np.maximum(np.abs(np.cos(a))/70,np.abs(np.sin(a))/78); r=np.minimum(r,86)*(1+.03*np.sin(a*7)+.02*np.sin(a*13+1)); V=[W3(-4+r[i]*math.cos(a[i]),6+r[i]*math.sin(a[i]),.10) for i in range(n)]+[W3(-4,6,.10)]; B.add(V,[[i,(i+1)%n,n] for i in range(n)]); o=B.out('losa_v3',c,losa_mat(),False,root)
+    root=empty('ENTORNO',c); m4,h=suelo(c,root); B=Batch(); n=72; a=np.arange(n)/n*TAU; r=1/np.maximum(np.abs(np.cos(a))/70,np.abs(np.sin(a))/78); r=np.minimum(r,86)*(1+.03*np.sin(a*7)+.02*np.sin(a*13+1)); V=[W3(-4+r[i]*math.cos(a[i]),6+r[i]*math.sin(a[i]),.10) for i in range(n)]+[W3(-4,6,.10)]; B.add(V,[[i,(i+1)%n,n] for i in range(n)]); B.add(V[:n]+[v*[1,1,0]-[0,0,.6] for v in V[:n]],[[i,n+i,n+(i+1)%n,(i+1)%n] for i in range(n)]); o=B.out('losa_v3',c,losa_mat(),False,root)
     if o is not None and o.data.polygons[0].normal.z<0: o.data.flip_normals()
     anillo(c,M); e=equipo(c,M,XM); e.parent=root
     # zocalo blindado de la torre y pintura oscura
