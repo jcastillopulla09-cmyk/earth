@@ -35,11 +35,14 @@ def deg_a(t): return 9.5-3.2*float(ss(2.2,4.1,t))
 def asc(t): u=(t-10.9)/2.1; return dict(z=900+260*u,tilt=2.5+3.5*u,roll=20+10*u)
 C_ASC=(620,-870,4.5)
 def cam_b3(t): p=asc(t); return Cam(C_ASC,(6,0,p['z']+44),500,W,H)
+C_A,C_B=14.0,15.45     # primer plano del anillo entre estas dos marcas
 def sep(t):
-    """Separacion: t local desde 13.0. Cuerpo comun con eje e; nave se adelanta, propulsor frena y voltea."""
-    s=t-14.35; v=max(0,s); d=1.1*v+4.2*v*v; r=max(0,s-.55); flip=26*r**1.7; return dict(d=d,flip=flip,hs=s)
-def cam_c(t): k=(t-13)/4; d=nrm([330,-820,70]); q=np.array([lerp(3,-1,k),0,lerp(60,66,k)]); return Cam(q+d*lerp(158,176,k),q,lerp(35,33,k),W,H,roll=lerp(-29,-36,k))
-_c=cam_c(15.); DN_C=nrm(-.962*_c.u+.10*_c.r-.262*_c.f); SUN_C=nrm(.62*_c.r+.42*_c.u-.62*_c.f)
+    """Separacion en caliente: la nave enciende pegada (hs<0), se adelanta y el propulsor frena y empieza a voltear."""
+    s=t-14.42; v=max(0,s); d=.55*v+4.6*v*v; r=max(0,s-.75); flip=15*r**1.6; return dict(d=d,flip=flip,hs=s)
+def cam_cw(t): k=(t-13)/4; d=nrm([330,-820,70]); q=np.array([lerp(3,-1,k),0,lerp(60,66,k)]); return Cam(q+d*lerp(158,176,k),q,lerp(35,33,k),W,H,roll=lerp(-29,-36,k))
+def cam_cc(t): k=(t-C_A)/(C_B-C_A); d=nrm([.50,-.86,-.13]); q=np.array([0,0,71.4+sep(t)['d']*.12]); return Cam(q+d*lerp(33,29.5,k),q,35,W,H,roll=lerp(-19,-23,k))
+def cam_c(t): return cam_cc(t) if C_A-1e-6<=t<C_B else cam_cw(t)
+_c=cam_cw(15.); DN_C=nrm(-.962*_c.u+.10*_c.r-.262*_c.f); SUN_C=nrm(.62*_c.r+.42*_c.u-.62*_c.f)
 def fall(t):
     u=(t-17)/3.7; return dict(z=1500-900*u,tilt=5.5*math.sin(t*1.15)+2,yaw=20+24*u,fin=[9*math.sin(t*3.1+k*2.1)+6*math.sin(t*5.3+k)+4 for k in range(3)])
 def cam_d1(t): p=fall(t); return Cam((520,-760,5),(0,0,p['z']+31),lerp(560,640,(t-17)/3.7)*math.hypot(912,p['z'])/912*1.08,W,H)

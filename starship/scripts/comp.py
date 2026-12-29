@@ -15,6 +15,7 @@ def _prev(n):
         n2=n
         if not os.path.exists(q+n+'.exr'): pre=n.rsplit('_',1)[0]; c=[os.path.basename(x)[:-4] for x in glob.glob(f'{q}{pre}_*.exr')]; n2=c[0] if c else None
     s_=SZ[p]; 
+    if p[:3]=='sep' and 420<=int(n[-4:])<=463: s_=(972,1728)
     if n.startswith('g_coh_f'): s_=(1100,1956)
     if n.startswith('a_f_'): s_=(620,1102)
     return np.zeros((s_[1],s_[0],4),np.float32) if n2 is None else cv2.resize(rexr(q+n2+'.exr'),s_)
@@ -214,26 +215,68 @@ def sB3(t):
     img=over(img,cloudlayer(C2,2600,2900,.47,.02,1/150.,(40,20),7,SUNV,reach=9000)); Mv=pose((0,0,p['z']),p['tilt'],p['roll'],zc=40); fl=plumes(jets(Mv,EB,120,1.15,fl=.14,t=t,ap=1.6,far=.5,fr=4.6),C2,t); img=img+fl; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),20); img=shimmer(img,t,2.6,cv2.resize(np.clip(g*2,0,1),(W,H))); S=np.float32([[1,0,s_[0]],[0,1,s_[1]]]); img=over(img,elem('asc',t,324,390,2,cam_b3,lambda T:(lambda q_:pose((0,0,q_['z']),q_['tilt'],q_['roll'],zc=40))(asc(T)),124.4,.85,S))
     img=ice(img,t,Mv,C2,70,11.0,.40); img=shimmer(img,t,.6,sc=1.8)
     # estela que queda debajo y techo de nubes
-    al,sh=veil(t,.92*ease(12.35,13.02,t)**1.3+.0,3,(60,1500),.42,1.5); img=img*(1-al)+np.float32([1.75,1.72,1.68])*sh*al; img=blur(img,1.8*(1-ease(11.35,11.7,t))); return mblur(img,(shake(t+1/30,5.5)-shake(t,5.5))),dict(expo=.90)
+    al,sh=veil(t,1.0*ease(12.35,13.02,t)**1.3,3,(60,1500),.9,2.6); img=img*(1-al)+np.float32([1.75,1.72,1.68])*sh*al; img=blur(img,1.8*(1-ease(11.35,11.7,t))); return mblur(img,(shake(t+1/30,5.5)-shake(t,5.5))),dict(expo=.90)
 def stars(C,seed=2,n=260): return np.zeros((H,W,3),np.float32)
 def bmat(t): p=sep(t); return T4(0,0,-p['d']*.55+36)@R4(p['flip'],'Y')@R4(p['flip']*.16,'X')@T4(0,0,-36)
+def cascara(t,hs,C2,near=True):
+    """Nube de gas y escarcha que se expande en anillo desde la union; iluminada por el sol."""
+    u=hs+.16
+    if u<=0: return None
+    n=64; R=5.+30*u; dx=4.6*R/n; g=(np.arange(n)+.5-n/2)*dx; X_,Y_=g[None,None,:],g[None,:,None]; Z_=g[:,None,None]; rho=np.sqrt(X_**2+Y_**2); a=np.exp(-((rho-R)/(.34*R))**2-((Z_+.12*R)/(.42*R))**2)+.35*np.exp(-(rho/(.8*R))**2-(Z_/(.5*R))**2)
+    d=(np.clip(a,0,1)*235).astype(np.uint8); v=np.zeros((n//2,n//2,n//2,3),np.int8); c=C2.scaled(.2); k=(.05 if near else .10)*math.exp(-u*1.2)*min(1,u*5)
+    s=volume(d,v,dx,(-n/2*dx,-n/2*dx,71.-n/2*dx),c,sun=SUN_C,sun_c=(2.3,2.2,2.05),sky=(.10,.14,.24),ground=(.10,.14,.20),sigma=k*3.2/R,ero=.95,ns=2.6/R,warp=.42*R,lights=[(0,0,71.,2.5,*(np.float32([1.,.86,.80])*900*math.exp(-u*2)))],fire=1.,seed=5,step=dx*.7,zg=-1e9); return np.maximum(cv2.resize(cv2.GaussianBlur(s,(0,0),1.),(W,H),interpolation=cv2.INTER_CUBIC),0)
+def esquirlas(img,t,C,t0,z,n=150,vmax=30.,warm=.25,seed=9,size=.10):
+    """Hielo y laminas que saltan de la union: giran y destellan al sol."""
+    r=np.random.default_rng(seed); o=np.zeros((H,W,3),np.float32); a=np.zeros((H,W),np.float32)
+    for i in range(n):
+        ta=t0+r.random()**2*.8; d=t-ta; th=r.uniform(0,6.283); v=vmax*r.uniform(.12,1.)**1.6; vz=r.uniform(-9,6); sz=size*r.uniform(.4,2.6)**1.5; w_=r.uniform(4,30); ph=r.uniform(0,6.28); hot=r.random()<warm; el=r.uniform(.25,1.)
+        if d<0 or d>2.8: continue
+        f=lambda q:np.array([(4.6+v*q)*math.cos(th),(4.6+v*q)*math.sin(th),z+vz*q]); p,q=C.pr(f(d)),C.pr(f(d+1/60))
+        if p[2]<1 or not(-60<p[0]<W+60 and -60<p[1]<H+60): continue
+        s=max(.55,sz*C.F/p[2]); fl=abs(math.sin(ph+w_*d)); b=(.25+2.6*fl**6+.5*fl)*(1 if s>1 else s)
+        if hot: e=3.2*math.exp(-d*3.2); col=(e*1.3,e*.70,e*.32)
+        else: col=(b,b*.98,b*.96)
+        P0,P1=(p[:2]*8).astype(int),(q[:2]*8).astype(int)
+        if s<2.2 or hot: cv2.line(o,tuple(map(int,P0)),tuple(map(int,P1)),col,max(1,int(round(min(s,3)))),cv2.LINE_AA,3)
+        else:
+            an=ph+w_*.4*d; u=np.array([math.cos(an),math.sin(an)])*s; w=np.array([-u[1],u[0]])*el*max(.12,fl); c=(p[:2]+q[:2])/2; poly=(np.array([c-u-w,c+u*.8-w*.6,c+u+w,c-u*.5+w*1.1])*8).astype(np.int32); cv2.fillConvexPoly(o,poly,col,cv2.LINE_AA,3); cv2.fillConvexPoly(a,poly,1.,cv2.LINE_AA,3)
+    a=np.clip(a,0,1)[...,None]*.9; return img*(1-a)+o
 def sC(t):
-    C=cam_c(t); s_=shake(t,4.)+vib(t,2.5*math.exp(-max(0,t-14.35)*2)*(t>14.2)+.7); S=np.float32([[1,0,s_[0]],[0,1,s_[1]]]); C2=object.__new__(Cam); C2.__dict__.update(C.__dict__); C2.cx+=s_[0]; C2.cy+=s_[1]
-    U=-DN_C; c=earth_cam(C2,U,74); f0=cam_c(15.).f; ax=earth_axes(U,f0,.60,.33,100,adv=9*(t-13)); img=up(earth(c.scaled(.6),SUN_C,*ax,expo=.30),W,H); p=sep(t); hs=p['hs']; zz=72.3+p['d']*.45
-    bM=bmat(t); I=float(ss(-.42,-.05,hs))*(.55+.45*math.exp(-max(0,hs)*1.4)); sb=elem('sepb',t,390,510,2,cam_c,bmat,72.3,.75,S); st=elem('seps',t,390,510,2,cam_c,lambda T:T4(0,0,72.3+sep(T)['d']*.45),52.1,.75,S)
-    # 3 motores del propulsor aun encendidos hasta la separacion + los 6 de la nave
-    k3=1-ease(14.55,14.8,t); bI=.55*k3 if t>13 else 0
-    if bI>0: img=img+plumes(jets(bM,EB[:3],120,bI,r=1.3,ty=1,ap=7.5,dia=0,col=(.9,.92,1.05),fl=.1,t=t),C2,t,n=30)
-    img=over(img,sb)
+    C=cam_c(t); near=C_A-1e-6<=t<C_B; p=sep(t); hs,d=p['hs'],p['d']; fk=1+.10*math.sin(t*71)+.08*math.sin(t*43+1); I=float(ss(-.32,-.10,hs))*fk
+    s_=shake(t,3.2 if near else 4.)+vib(t,(.6+7*I*math.exp(-max(0,hs)*1.5)) if near else 1.+2.4*(t<13.6)); S=np.float32([[1,0,s_[0]],[0,1,s_[1]]]); C2=object.__new__(Cam); C2.__dict__.update(C.__dict__); C2.cx+=s_[0]; C2.cy+=s_[1]
+    U=-DN_C; c=earth_cam(C2,U,74); ax=earth_axes(U,cam_cw(15.).f,.60,.33,100,adv=9*(t-13)); img=up(earth(c.scaled(.6),SUN_C,*ax,expo=.30),W,H); bM=bmat(t); zz=72.3+d*.45; nv=T4(0,0,zz); lo,hi,st,sc=(420,463,1,.9) if near else (390,418,2,.75) if t<C_A else (464,512,2,.75)
+    sb=elem('sepb',t,lo,hi,st,cam_cc if near else cam_cw,bmat,72.3,sc,S); sn=elem('seps',t,lo,hi,st,cam_cc if near else cam_cw,lambda T:T4(0,0,72.3+sep(T)['d']*.45),52.1,sc,S); f_=.34 if near else .45
+    tr=[];de=[]                                      # llamas detras / delante de los cascos
+    k33=1-ease(13.42,13.72,t)
+    if not near:
+        tr+=jets(bM,EB[:3],150,.20,r=1.1,ty=1,ap=22,dia=0,col=(.95,.95,1.05),fl=.12,t=t)
+        if k33>0: tr+=jets(bM,EB[3:33:2],150,.13*k33,r=1.3,ty=1,ap=16,dia=0,col=(1.05,.95,.98),fl=.12,t=t)
     if I>0:
-        n_=jets(T4(0,0,zz),ES[:3],70,1.05*I,r=.75,ty=1,ap=9.,dia=0,col=(.92,.95,1.05),fl=.12,t=t)+jets(T4(0,0,zz),ES[3:],85,.95*I,r=1.2,ty=1,ap=7.,dia=0,col=(.88,.94,1.08),fl=.12,t=t); fl=plumes(n_,C2,t,n=34); img=img+fl
-        o=C2.pr((0,0,72.3-p['d']*.55+.8)); g=max(0,1-p['d']/26)*I; Y,X=np.mgrid[0:H,0:W].astype(np.float32); r2=((X-o[0])**2+(Y-o[1])**2); img=img+(np.float32([.80,.90,1.30])*g)*(.85*np.exp(-r2/(2*(62+4*p['d'])**2))+.16*np.exp(-np.sqrt(r2)/(150+9*p['d'])))[...,None]
-        img=sparks(img,t,C2,14.0,72.3,I)
-    img=over(img,st); k=1-ease(13.0,13.5,t); 
-    if k>0: al,sh=veil(t,.92*k,5,(80,1700),.42,1.5); img=img*(1-al)+np.float32([1.7,1.72,1.78])*sh*al
+        La=min(95,3.6+d*1.5+max(0,d-8)*5); ap_=lerp(1.5,26,ss(4,95,La)); ja=jets(nv,ES[:3],La,(.46 if near else .30)*I,r=.75,ty=1,ap=ap_,dia=0,col=(1.08,.98,.94),fl=.14,t=t)+jets(nv,ES[3:],La,(.40 if near else .24)*I,r=1.15,ty=1,ap=ap_*.62,dia=0,col=(.96,.96,1.04),fl=.14,t=t); tr+=ja
+        if d>9: tr.append([0,0,zz-1.5,0,0,-1,3.2,150,.10*I*float(ss(9,24,d)),1,3.3,15,0,.75,.85,1.15])
+        fw=nrm((C.c-np.array([0,0,71.]))*[1,1,0]); q0=xf(bM,[[0,0,70.75]])[0]; R3=bM[:3,:3]
+        V=I*math.exp(-d/2.6)
+        if V>.02:
+            for i in range(26): th=i/26*6.2832+.11; dr=np.array([math.cos(th),math.sin(th),-.10+.10*math.sin(i*2.4)]); g=dot3(dr,fw); j_=[*(q0+R3@(dr*[4.5,4.5,0])),*nrm(R3@dr),.34,(3.5+9*V)*(1+.30*math.sin(t*37+i*1.9)),.34*V*(1+.40*math.sin(t*53+i*2.7)),1,rj[i],6.5,0,1.35,.98,.66]; (de if g>.05 else tr).append(j_)
+        Q=I*float(ss(.25,1.6,d))*math.exp(-d/11)
+        if Q>.02:
+            for i in range(20): th=i/20*6.2832+.31; dr=np.array([math.cos(th),math.sin(th),.34+.12*math.sin(i*3.1)]); g=dot3(dr,fw); j_=[*(q0+R3@(np.array([dr[0]*3.6,dr[1]*3.6,.6]))),*nrm(R3@dr),1.0,(8+16*Q)*(1+.2*math.sin(t*29+i*1.3)),.085*Q*(1+.3*math.sin(t*41+i*2.1)),1,rj[i+20],9,0,1.10,.96,.92]; (de if g>.05 else tr).append(j_)
+        if d>5: de+=[[*x[:8],x[8]*.22,*x[9:]] for x in ja]
+    if tr: img=img+plh(tr,C2,t,f_,n=14)
+    img=over(img,sb); img=over(img,sn)
+    if de: img=img+plh(de,C2,t,f_,n=12)
+    if hs>-.16:
+        s=cascara(t,hs,C2,near)
+        if s is not None: img=over(img,s)
+    if I>0:
+        z0=(zz+xf(bM,[[0,0,71.]])[0][2])/2; o=C2.pr((0,0,z0)); m=C2.F/o[2]; Y,X=np.mgrid[0:H,0:W].astype(np.float32); r_=np.hypot(X-o[0],Y-o[1])/m; g=I*(.35+.65*math.exp(-max(0,d)/7)); img=img+(np.float32([1.05,.95,.98])*g)*(.30*np.exp(-(r_/(2.6+.25*d))**2)+.045*np.exp(-r_/(8+.8*d)))[...,None]
+        img=esquirlas(img,t,C2,14.18,71.2,260 if near else 170,34.,size=.055 if near else .09)
+    k=1-ease(13.0,13.5,t)
+    if k>0: al,sh=veil(t,1.0*k,5,(80,1700),.9,2.6); img=img*(1-al)+np.float32([1.7,1.72,1.78])*sh*al
     k=ease(16.62,17.02,t)
-    if k>0: al,sh=veil(t,.92*k,9,(-60,-1500),.42,1.5); img=img*(1-al)+np.float32([1.5,1.6,1.8])*sh*al
-    return img,dict(expo=1.,streak=.35)
+    if k>0: al,sh=veil(t,1.0*k,9,(-60,-1500),.9,2.6); img=img*(1-al)+np.float32([1.5,1.6,1.8])*sh*al
+    return img,dict(expo=lerp(1.05,.74,I*math.exp(-max(0,hs)*1.1)) if near else 1.,streak=.30 if near else .22)
+dot3=lambda a,b:float(np.dot(a,b))
 def sparks(img,t,C,t0,z,I,n=170):
     r=np.random.default_rng(9); o=np.zeros((H,W,3),np.float32)
     for i in range(n):
@@ -247,7 +290,7 @@ def sD1(t):
     if I>0: fl=plumes(jets(Mv,EB[:13],62,1.25*I,fl=.18,t=t,ap=1.5,far=.35*I,fr=3.2),C2,t); img=img+fl; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),20); hz=cv2.resize(np.clip(g*2,0,1),(W,H))
     if I>0: img=shimmer(img,t,2.6,hz)
     img=over(img,el)
-    img=shimmer(img,t,.5,sc=1.8); k=1-ease(17.0,17.5,t); al,sh=veil(t,.92*k,9,(-60,-1500),.42,1.5); img=img*(1-al)+np.float32([1.6,1.68,1.8])*sh*al; img=blur(img,2.2*float(ss(17.55,17.7,t)*(1-ss(17.75,18.1,t)))); return mblur(img,shake(t+1/30,6.)-shake(t,6.)),dict(expo=.92+.0*I)
+    img=shimmer(img,t,.5,sc=1.8); k=1-ease(17.0,17.5,t); al,sh=veil(t,1.0*k,9,(-60,-1500),.9,2.6); img=img*(1-al)+np.float32([1.6,1.68,1.8])*sh*al; img=blur(img,2.2*float(ss(17.55,17.7,t)*(1-ss(17.75,18.1,t)))); return mblur(img,shake(t+1/30,6.)-shake(t,6.)),dict(expo=.92+.0*I)
 def sD2(t):
     img,M,p=tower_scene(t,True); k=ease(26.5,27.0,t)
     if k>0: al,sh=veil(t,1.02*k,13,(420,-420),1.15,3.4); img=img*(1-al)+np.float32([1.6,1.6,1.62])*sh*al

@@ -167,10 +167,14 @@ def j_ascenso():
         p=P.asc(f/30); pose(b,(0,0,p['z']),p['tilt'],p['roll'],zc=40); sh.matrix_world=b.matrix_world@Matrix.Translation((0,0,72.3)); glow([f'B_motor_{i:02d}' for i in range(1,34)],8.); fire(p['z'],-p['tilt']*.6,0,7.,length=60,r=4,col=(1,.62,.36)); show(KB()+KS()); rnd(f'asc_{f:04d}',P.cam_b3(f/30).scaled(.85),12,True,box(b,9,-2,126),thr=.03)
 def j_separa():
     vehicle.set_wear(b,soot=.18); vehicle.set_wear(sh); names=[f'S_motor_{i}' for i in(1,2,3)]+[f'S_motor_vac_{i}' for i in(4,5,6)]
-    for f in frames(13.0,17.05,2):
-        t=f/30; p=P.sep(t); C=P.cam_c(t); space(down=tuple(P.DN_C),k=1.1,hz=.14); sun(P.SUN_C,6.)
-        b.matrix_world=Matrix.Translation((0,0,-p['d']*.55+36))@Matrix.Rotation(math.radians(p['flip']),4,'Y')@Matrix.Rotation(math.radians(p['flip']*.16),4,'X')@Matrix.Translation((0,0,-36))@Matrix.Rotation(math.radians(74),4,'Z'); sh.matrix_world=Matrix.Translation((0,0,72.3+p['d']*.45))@Matrix.Rotation(math.radians(74),4,'Z'); bpy.context.view_layer.update(); on=p['hs']>-.35
-        glow(names if on else [],5.); zz=72.3+p['d']*.45; I=.75*float(P.ss(-.4,0,p['hs']))*math.exp(-max(0,p['hs'])*.9); fire(zz+1.5,0,0,I,length=4+p['d']*.5,r=2.4,n=3,col=(.72,.78,1.)); show(KB()); rnd(f'sepb_{f:04d}',C.scaled(SQ),11,True,box(b,9,-2,74),thr=.03); show(KS()); rnd(f'seps_{f:04d}',C.scaled(SQ),11,True,box(sh,9,-2,53),thr=.03)
+    fs=list(range(420,464))+list(range(390,420,2))+list(range(464,513,2)); a_=int(sys.argv[3]) if len(sys.argv)>3 and sys.argv[3].isdigit() else 0
+    if os.environ.get('FR'): fs=[int(x) for x in os.environ['FR'].split(',')]
+    for f in (fs[::-1] if a_ else fs):
+        t=f/30; p=P.sep(t); C=P.cam_c(t); near=420<=f<464; space(down=tuple(P.DN_C),k=1.1,hz=.14); sun(P.SUN_C,6.); hs=p['hs']; d=p['d']
+        b.matrix_world=Matrix.Translation((0,0,-d*.55+36))@Matrix.Rotation(math.radians(p['flip']),4,'Y')@Matrix.Rotation(math.radians(p['flip']*.16),4,'X')@Matrix.Translation((0,0,-36))@Matrix.Rotation(math.radians(74),4,'Z'); sh.matrix_world=Matrix.Translation((0,0,72.3+d*.45))@Matrix.Rotation(math.radians(74),4,'Z'); bpy.context.view_layer.update()
+        glow(names if hs>-.30 else [],2.); fk=1+.13*math.sin(t*83)+.10*math.sin(t*47+1); I=float(P.ss(-.32,-.10,hs))*fk*(.055 if near else .16)*math.exp(-max(0,hs)*.55); gap=2.6+d
+        fire(72.3+d*.45+2.35,0,0,I,length=min(16,gap*1.05),r=1.1 if near else 2.2,n=3,col=(1.,.87,.80))
+        S_=C.scaled(.9) if near else C.scaled(SQ); show(KB()); rnd(f'sepb_{f:04d}',S_,14 if near else 12,True,box(b,9,-2,74),thr=.03); show(KS()); rnd(f'seps_{f:04d}',S_,14 if near else 12,True,box(sh,9,-2,53),thr=.03)
 def j_caida():
     sky(*P.SUN_D); vehicle.set_wear(b,soot=.62); fr={k:O[f'ALETA_{k+1}'].matrix_basis.copy() for k in range(3)}
     for f in frames(17,20.75,2):
