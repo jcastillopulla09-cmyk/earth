@@ -127,7 +127,7 @@ def tower_scene(t,B):
     L_='t_' if B else 'h_'
     if B: k=lerp(.56,.67,ki(20.7,tc-.1)); z=lerp(102,75,ki(20.7,tc)); lat=lerp(4,1.,ki(20.7,tc)); amp=3.2
     else:
-        k=lerp(.58,.78,ki(40.5,tc)); z=lerp(106,86,ki(40.5,tc)); lat=lerp(4,0.,ki(40.5,tc)); u=ki(45.4,50.3); k=lerp(k,.545,u); z=lerp(z,72.,u); lat=lerp(lat,5,u); amp=lerp(3.,1.2,ki(44,46.5))
+        k=lerp(.58,.72,ki(40.5,tc)); z=lerp(106,88,ki(40.5,tc)); lat=lerp(4,0.,ki(40.5,tc)); u=ki(45.4,50.3); k=lerp(k,.545,u); z=lerp(z,72.,u); lat=lerp(lat,5,u); amp=lerp(3.,1.2,ki(44,46.5))
     c=CTP.pr((0,0,z)); v=(1.5 if a<0 else 5.*math.exp(-a*5))*(1 if t<45.5 else 0); M=view(c[0]+lat*13.6,c[1],k,t,amp,v); C=vcam(M)
     on=1. if q>0 else math.exp(-a*26); I=on*(1.15 if B and q>1.75 else .62); base=p['p']; Mv=pose(base,p['tilt'],p['roll'],zc=30)
     dz=np.float32([[1,0,0],[0,1,-car_dz(q)*13.6*k+p['sag']*13.6*k]]); Mc=M.copy(); Mc[1,2]+=dz[1,2]
@@ -135,13 +135,13 @@ def tower_scene(t,B):
     sm=smoke('capb' if B else 'caps',(t-(tc-(2.55 if B else 1.75)))*30,M,q,firepos(Mv,I=3200*I),1.,sigma=.55,ero=.72,ns=.15,warp=4.5,split=DT-6,**({} if B else dict(sun=sv(*SUN_G),sc=(2.9,1.72,1.02),sky=(.44,.42,.50),gr=(.22,.15,.10))))
     img=ground_shadow(img,np.maximum(sm[0],sm[1]),M,.3); img=over(img,sm[0]); img=over(img,warp(E(L_+'tor'),M)); img=over(img,warp(E(L_+'car'),Mc))
     d_=arm_deg(q) if a<0 else 0; an=min(ANG,key=lambda x:abs(x-d_)); af=warp(E(f'{L_}af_{an}'),Mc); fm=None
-    if on>.01: fs,fm=firelit(M,base[2],Mc); fm=fm*(I*.085); af=af.copy(); af[...,:3]+=fm*af[...,3:4]; ca=warp(E(L_+'car'),Mc)[...,3:4]; img=img+fs*(I*.13)+fm*ca
+    if on>.01: fs,fm=firelit(M,base[2],Mc); fm=fm*(I*.085); fm=fm/(1+fm.max(2,keepdims=True)/.34); af=af.copy(); af[...,:3]+=fm*af[...,3:4]; ca=warp(E(L_+'car'),Mc)[...,3:4]; img=img+fs*(I*.13)+fm*ca
     img=over(img,af)
     # llama y vehiculo
     n=13 if B and q>1.75 else 3 if B and q>.8 else 2 if B else 3; eng=(EB if B else ES)[:n]; hz=blur(np.zeros((H//4,W//4),np.float32),0)
     if on>.01:
         fl=plumes(jets(Mv,eng,min(46 if n>3 else 38,base[2]-6),3.3*on*(1 if n<4 else .62),r=.86 if n<4 else .68,fl=.16,t=t,ap=1.5,far=.75*on,fr=2.3 if n<4 else 3.4),C,t,zg=.5); img=img+fl
-        g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),16); hz=np.clip(g*2.2,0,1); img=shimmer(img,t,1.3*on,cv2.resize(hz,(W,H)))
+        g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),16); hz=np.clip(g*2.2,0,1); img=shimmer(img,t,.75*on,cv2.resize(hz,(W,H)))
     mf=lambda T:(lambda q_:pose(q_['p'],q_['tilt'],q_['roll'],zc=30))((booster_d2 if B else ship_g2)(T)); lh=(621,761) if B else (1215,1295)
     if a<=0: el=elem('capb' if B else 'caps',t,*lh,2,lambda T:CTP,mf,72.3 if B else 52.1,.75,M)
     else:
@@ -358,7 +358,7 @@ def sG1(t):
 def sG2(t):
     img,M,p=tower_scene(t,False); k=ease(45.2,48.0,t)
     if k>0: oc=warp(E('t_ocaso'),M,border=cv2.BORDER_REFLECT_101)[...,:3]; img=img*(1-k)+oc*k*1.0; img=shimmer(img,t,.3,sc=1.6)*1. if False else img; img=beacons(img,M,t,k)
-    return img,dict(expo=lerp(.75,1.0,k),con=lerp(.34,.12,k),sat=lerp(1.2,1.13,k))
+    return img,dict(expo=lerp(.86,1.42,k),con=lerp(.24,.10,k),sat=lerp(1.16,1.12,k))
 def beacons(img,M,t,k):
     b=max(0,math.sin(t*2*math.pi*.75))**3*k
     for p in((-18.2+5,-5,149),(-18.2-5,-5,149),(-12.7,5,96),(-12.7,-5.5,60)): q=CTP.pr(p); x,y=M[0,0]*q[0]+M[0,2],M[1,1]*q[1]+M[1,2]; X,Y=int(x),int(y); r=60; Y0,Y1,X0,X1=max(0,Y-r),min(H,Y+r),max(0,X-r),min(W,X+r); yy,xx=np.mgrid[Y0:Y1,X0:X1].astype(np.float32); d=np.hypot(xx-x,yy-y); img[Y0:Y1,X0:X1]+=np.float32([3.2,.10,.05])*(b*(np.exp(-(d/2.4)**2)*3+.10*np.exp(-d/9)))[...,None]
