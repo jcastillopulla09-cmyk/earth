@@ -31,17 +31,17 @@ def sol_glow(img,p,k,col=(1.,.62,.34)):
 tinte=lambda img,m:np.maximum(img@np.float32(m).T,0)
 def grad(im,top,bot,y0,y1): k=np.clip((np.arange(H,dtype=np.float32)-y0)/(y1-y0),0,1)[:,None,None]; k=k*k*(3-2*k); return im*(np.float32(top)*(1-k)+np.float32(bot)*k)
 # ------------------------------------------------ Florida
+import cielo_foto as CF; AZS=74.; KC=.62                                       # sol a la derecha de la vista (grados) y nivel del cielo
 def sS3(t):
-    u=(t-4.7)/5.05; C0=Q.cam_fl(-.02,1.14); C1=cam2(Q.cam_fl1(u*u*(3-2*u)*.35+u*.65),shake(t,1.8)); sz=(round(W*1.14),round(H*1.14)); im=X('fl',sz)[...,:3]; z=_g('fl_zz',lambda:suelo_z(C0)); img=paralaje(im,z,C0,C1)
+    u=(t-4.7)/5.05; C0=Q.cam_fl(-.02,1.14); C1=cam2(Q.cam_fl1(u*u*(3-2*u)*.35+u*.65),shake(t,1.8)); sz=(round(W*1.14),round(H*1.14)); im=X('fl',sz); z=_g('fl_zz',lambda:suelo_z(C0)); hy=C1.pr(Q.G3(50000,0,0))[1]; sh=C1.pr(Q.G3(606,0,0))[1]
+    img=over(CF.fondo(C1,Q.FD,AZS+.35*(t-7.))*KC,paralaje(im,z,C0,C1)); Y=np.arange(H,dtype=np.float32)[:,None]; mar=np.clip((Y-hy)/3,0,1)*np.clip((sh-Y)/3,0,1)     # destellos del mar
+    r=_g('ruido',lambda:np.random.default_rng(3).random((H//2,W//2)).astype(np.float32)); tw=.55+.9*np.clip(np.sin((r+t*(.5+r[::-1]))*6.283),-.4,1); lum=img.mean(2); img=img*(1+(cv2.resize(tw,(W,H),interpolation=cv2.INTER_LINEAR)-1)*.35*mar*np.clip(lum*1.6-.5,0,1))[...,None]
     for n,p in(('fl_t2',Q.G3(196,-84)),('fl_t3',Q.G3(118,57)),('fl_t1',Q.G3(0,-3))): a_,b_=C0.pr(p),C1.pr(p); k=(C1.F/b_[2])/(C0.F/a_[2]); img=over(img,aen(X(n,sz),[[k,0,b_[0]-k*a_[0]],[0,k,b_[1]-k*a_[1]]]))
-    a=math.atan2(Q.FD[1],Q.FD[0])-math.radians(10.5); e=math.radians(4.2); s_=C1.pr(C1.c+1e4*np.array([math.cos(e)*math.cos(a),math.cos(e)*math.sin(a),math.sin(e)]))
-    hy=C1.pr(Q.G3(50000,0,0))[1]; sh=C1.pr(Q.G3(606,0,0))[1]; Y=np.arange(H,dtype=np.float32)[:,None]; mar=np.clip((Y-hy)/3,0,1)*np.clip((sh-Y)/3,0,1)     # destellos del mar
-    img=grad(img,(.80,.82,1.02),(1.02,.90,.86),0,hy); img=grad(img,(1,1,1),(1.95,2.02,1.80),hy+120,hy+640); r=_g('ruido',lambda:np.random.default_rng(3).random((H//2,W//2)).astype(np.float32)); tw=.55+.9*np.clip(np.sin((r+t*(.5+r[::-1]))*6.283),-.4,1); lum=img.mean(2); img=img*(1-mar*(1-(np.minimum(lum,1.15)+np.log1p(np.maximum(lum-1.15,0)/.55)*.55)/np.maximum(lum,1e-3)))[...,None]; lum=img.mean(2); img=img*(1+(cv2.resize(tw,(W,H),interpolation=cv2.INTER_LINEAR)-1)*.45*mar*np.clip(lum-.5,0,1))[...,None]
     wind=Q.LD*-3.2+np.array([0,0,-.6]); P=[]
-    for i,(zz,sd,n) in enumerate(((14+52,1,26),(14+70.5,2,30),(14+27,3,18),(14+98,4,20))): P+=fuente(C1,np.array([0,0,zz])-Q.LD*4.5-Q.FD*1.5,t,n,4.2,wind*(1+.25*i),.8,7.,.34,(1.25,.86,.62),sd,.55,(0,0,-.5))
-    P+=fuente(C1,np.array([0,0,11.])+Q.LD*3,t,26,5.,Q.LD*2.4+np.array([0,0,.5]),2.,10.,.26,(.95,.70,.54),9,.8); img=bocanadas(img,P); img=rayos(img,s_,.19,techo=hy); img=sol_glow(img,s_,.85)
+    for i,(zz,sd,n) in enumerate(((14+52,1,26),(14+70.5,2,30),(14+27,3,18),(14+98,4,20))): P+=fuente(C1,np.array([0,0,zz])-Q.LD*4.5-Q.FD*1.5,t,n,4.2,wind*(1+.25*i),.8,7.,.34,(1.05,.94,.84),sd,.55,(0,0,-.5))
+    P+=fuente(C1,np.array([0,0,11.])+Q.LD*3,t,26,5.,Q.LD*2.4+np.array([0,0,.5]),2.,10.,.26,(.90,.82,.74),9,.8); img=bocanadas(img,P)
     zz=_g('fl_zd',lambda:np.minimum(suelo_z(Q.cam_fl1(.5)),3e4)); img=aplica(img,np.minimum(coc(zz,600.,850.),.3))
-    return img,dict(tono='florida',expo=.84,con=.26,sat=1.14)
+    return img,dict(tono='florida',expo=.80,con=.24,sat=1.10)
 _gc={}
 def suelo_z(C):
     """Profundidad del plano del suelo (para mover la camara sin deformar)."""

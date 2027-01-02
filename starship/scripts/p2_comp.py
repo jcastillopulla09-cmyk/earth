@@ -16,16 +16,19 @@ def flujo(a,b):
     global _dis
     if _dis is None: _dis=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); _dis.setUseSpatialPropagation(True)
     g=lambda x:(np.clip((x[...,:3].mean(2)*1.3+x[...,3]*.12),0,1)**.45*255).astype(np.uint8); return _dis.calc(g(a),g(b),None)
+def iguala(e,A0,B0,w):
+    """Devuelve al cuadro interpolado la nitidez de sus vecinos reales: sin esto alterna nitido y borroso, y se percibe como tirones."""
+    d=lambda a:a-cv2.GaussianBlur(a,(0,0),1.1); m=lambda a:float(np.sqrt((np.clip(d(a[...,:3]),-.5,.5)**2).mean())); h=d(e); g=np.clip((m(A0)*(1-w)+m(B0)*w)/max(m(e),1e-6)-1,0,.8)*.82; o=e+h*g; o[...,3]=np.clip(e[...,3],0,1); return np.maximum(o,0)
 def entre(pre,t,a0,st,sz):
     """Cuadro t del elemento pre renderizado cada st cuadros desde el cuadro a0."""
     f=t*30; i=a0+st*int(math.floor((f-a0)/st+1e-6)); w=(f-i)/st; A0=X(f'{pre}_{i:04d}',sz)
     if w<.02 or os.environ.get('PQ'): return A0
     B0=X(f'{pre}_{i+st:04d}',sz); k=f'fl_{pre}_{i}'
     if k not in _k: _k[k]=(flujo(A0,B0),flujo(B0,A0))
-    F0,F1=_k[k]; h_,w_=A0.shape[:2]; x,y=np.meshgrid(np.arange(w_,dtype=np.float32),np.arange(h_,dtype=np.float32)); rm=lambda im,fl,q:cv2.remap(im,x-fl[...,0]*q,y-fl[...,1]*q,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); return rm(A0,F0,w)*(1-w)+rm(B0,F1,1-w)*w
+    F0,F1=_k[k]; h_,w_=A0.shape[:2]; x,y=np.meshgrid(np.arange(w_,dtype=np.float32),np.arange(h_,dtype=np.float32)); rm=lambda im,fl,q:cv2.remap(im,x-fl[...,0]*q,y-fl[...,1]*q,cv2.INTER_LANCZOS4,borderMode=cv2.BORDER_CONSTANT); return iguala(np.maximum(rm(A0,F0,w)*(1-w)+rm(B0,F1,1-w)*w,0),A0,B0,w)
 def cam2(C,s_):
     c=object.__new__(Cam); c.__dict__.update(C.__dict__); c.cx=C.cx+s_[0]; c.cy=C.cy+s_[1]; return c
-def aen(im,M,border=cv2.BORDER_CONSTANT): return cv2.warpAffine(im,np.float32(M),(W,H),flags=cv2.INTER_LINEAR if M[0][0]<1.1 else cv2.INTER_CUBIC,borderMode=border)
+def aen(im,M,border=cv2.BORDER_CONSTANT): return np.maximum(cv2.warpAffine(im,np.float32(M),(W,H),flags=cv2.INTER_CUBIC,borderMode=border),0)
 # ------------------------------------------------ paralaje por profundidad
 def paralaje(im,z,C0,C1,it=5,zs=None):
     """Lleva la placa im (camara C0, profundidad z) a la camara C1 por punto fijo."""
@@ -83,7 +86,7 @@ def cuadro(t,txt=True):
     img,o=lin(t); I=revela(t,img,o)
     for c,d in DIS:
         if c-d<t<c+d: a=(t-c+d)/(2*d); a=a*a*(3-2*a); i=[q for q in SC2 if q[0]-1e-6<=c<q[1]-1e-6][0][2]; j=[q for q in SC2 if abs(q[1]-c)<1e-3][0][2]; I=revela(t,*j(t))*(1-a)+revela(t,*i(t))*a
-    f=float(ss(49.45,49.95,t)); im=grade(I*(1-f),1.,grain=.008,seed=int(round(t*30)))
+    f=float(ss(49.45,49.95,t)); im=grade(I*(1-f),1.,grain=.0012,seed=int(round(t*30)))
     if txt and os.path.exists('scripts/p2_textos.py'): import p2_textos as T_; im=T_.poner(im,t,1-f)
     return im
 if __name__=='__main__':

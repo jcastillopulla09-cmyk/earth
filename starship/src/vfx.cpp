@@ -152,7 +152,7 @@ extern "C" void plume_render(int n,const float*pl,const float*cam,int W,int H,fl
         else{ // nucleo azul-blanco, capa de mezcla violeta, cola naranja muy tenue; diamantes de choque
           float cl_=1.62f*r*2;float zc=s/cl_;float fr=zc-floorf(zc);float dd=exp(-powf((fr-.5f)/.17f,2)-powf(ro/(.30f+.12f*fabsf(fr-.5f)),2))*exp(-zc*.24f)*(zc>.35f);float brr=.72f+.28f*cosf(6.2832f*(zc-.5f))*exp(-zc*.18f);
           core=exp(-rn*rn*4.2f)*exp(-u*3.1f)*brr;mid=exp(-rn*rn*1.7f)*exp(-u*1.7f)*fin;sh=exp(-powf((rn-.92f)/.30f,2))*fin;float hot=ss(.05f,.55f,u);V3 cm=mix(V3(.70f,.74f,1.25f),V3(1.35f,.62f,.26f),hot),cs=mix(V3(.55f,.30f,1.05f),V3(1.15f,.40f,.20f),ss(.08f,.65f,u));
-          E=V3(1.12f,1.05f,1.12f)*(core*2.6f)+cm*(mid*(.55f+.35f*k)*(1-.25f*u))+cs*(sh*.26f*(1+.6f*k2))+V3(1.30f,1.05f,.95f)*(dd*dia*5.0f);if(ty==2)E=E*1.f;}
+          core*=ss(1.f,.55f,u);E=V3(1.12f,1.05f,1.12f)*(core*2.6f)+cm*(mid*(.55f+.35f*k)*(1-.25f*u))+cs*(sh*.26f*(1+.6f*k2))+V3(1.30f,1.05f,.95f)*(dd*dia*5.0f);if(ty==2)E=E*1.f;}
         em=em+E*max(0.f,1+.25f*k2);}
       float g=I*dt/(r*2);acc=acc+em*V3(e[13],e[14],e[15])*g;}
     O[0]+=acc.x;O[1]+=acc.y;O[2]+=acc.z;}}

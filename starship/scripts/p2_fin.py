@@ -21,10 +21,10 @@ def polvo(C,t,h,I,luz=0.):
     """Lamina radial de polvo balistico: planos finos a distinta altura, a media resolucion. Devuelve (detras, delante)."""
     f=.5; w,hh=int(W*f),int(H*f); Y,X=np.mgrid[0:hh,0:w].astype(np.float32); d=((X/f-C.cx)/C.F)[...,None]*np.float32(C.r)-((Y/f-C.cy)/C.F)[...,None]*np.float32(C.u)+np.float32(C.f); zs=-C.c[:2]@C.f[:2]; res=[]; n=_g('pn',lambda:[cv2.GaussianBlur(np.random.default_rng(70+i).normal(0,1,(1024,1024)).astype(np.float32),(0,0),s,sigmaY=s*7)*s*4.2 for i,s in enumerate((1.3,3.,7.))]); tb=np.zeros((hh,w),np.float32); tf=np.zeros((hh,w),np.float32); ms=np.zeros((hh,w),np.float32); ml=np.zeros((hh,w),np.float32)      # sombra de la nave dentro del polvo y luz de los motores
     for z in(.25,.8,1.6,2.8,4.4,6.5):
-        s=(z-C.c[2])/np.where(abs(d[...,2])<1e-5,-1e-5,d[...,2]); ok=(s>0)&(s<2500); s=np.where(ok,s,1.); x=C.c[0]+d[...,0]*s; y=C.c[1]+d[...,1]*s; r=np.hypot(x,y)+.01; th=np.arctan2(y,x); v=62.; lr=(r-v*t)*.9; q=0
-        for a_,i,m in((.55,0,163.),(.75,1,81.5),(.7,2,40.75)): q=q+a_*cv2.remap(n[i],np.float32((th/TAU*m*6.2832+i*50)%1023),np.float32((lr*(5.,3.,2.)[i])%1023),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
+        s=(z-C.c[2])/np.where(abs(d[...,2])<1e-5,-1e-5,d[...,2]); ok=(s>0)&(s<2500); s=np.where(ok,s,1.); x=C.c[0]+d[...,0]*s; y=C.c[1]+d[...,1]*s; r=np.hypot(x,y)+.01; hu=(s*s/(C.F*f*max(abs(z-C.c[2]),.6))).astype(np.float32); th=np.arctan2(y,x); v=62.; lr=(r-v*t)*.9; q=0
+        for a_,i,m in((.55,0,163.),(.75,1,81.5),(.7,2,40.75)): q=q+a_/(1+(hu/(1.1,4.2,14.)[i])**2)*cv2.remap(n[i],np.float32((th/TAU*m*6.2832+i*50)%1023),np.float32((lr*(5.,3.,2.)[i])%1023),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
         den=np.clip(.42+.80*q,.03,2.8)*np.exp(-r/95)*np.clip((r-2.)/7,0,1)*np.exp(-((z-.035*r)/(1.0+.020*r))**2); tau=ok*den*I*.060/np.maximum(abs(d[...,2]),.045); q_=Q.SUN_L[0]**2+Q.SUN_L[1]**2; sS=-(x*Q.SUN_L[0]+y*Q.SUN_L[1])/q_; dl=np.abs(x*Q.SUN_L[1]-y*Q.SUN_L[0])/math.sqrt(q_); zn=z+np.maximum(sS,0)*Q.SUN_L[2]; som=np.clip((4.9-dl)/(.8+np.maximum(sS,0)*.008),0,1)*(sS>0)*np.clip((zn-h-ZB)/1.5,0,1)*np.clip((h+ZB+50-zn)/3,0,1); ms+=tau*som; ml+=tau/(r*r+(h+8.)**2); m=s<zs; tf+=tau*m; tb+=tau*(~m)
-    o=[]; tt=np.maximum(tb+tf,1e-4); ms=ms/tt; ml=ml/tt*luz
+    tb,tf,ms,ml=(cv2.GaussianBlur(np.float32(v),(0,0),.8,sigmaY=2.2) for v in(tb,tf,ms,ml)); o=[]; tt=np.maximum(tb+tf,1e-4); ms=ms/tt; ml=ml/tt*luz
     for tau in(tb,tf): a=1-np.exp(-tau); lum=(.34+.16*np.exp(-tau*.7))*(1-.80*ms); c=np.stack([(lum*1.02+ml*1.)*a,(lum*.98+ml*.74)*a,(lum*.92+ml*.52)*a,a],-1); o.append(cv2.resize(c,(W,H),interpolation=cv2.INTER_CUBIC).clip(0,None)); o[-1][...,3]=o[-1][...,3].clip(0,1)
     return o
 def sombra(C0,z,h):
@@ -36,10 +36,10 @@ def sS10(t):
     C0=Q.cam_l0(1.1); h=Q.baja(t); dt=t-Q.T_TD; h_=h-(.16*math.exp(-5*dt)*math.sin(9*dt) if dt>0 else 0); im=_g('l0d',lambda:aplica(X('l0',SZ0)[...,:3],coc(G.zcru('l0_z',SZ0),262.,170.))); z=prof('l0_z',SZ0); u=ease(31.3,36.2,t); k=lerp(.915,.97,u); c=C0.pr((0,0,lerp(50,28,ease(31.6,34.6,t)))); s_=shake(t,2.0)+vib(t,1.0*min(1,20/(h+12))*(1-ease(35.1,35.5,t))); ty=min(lerp(900,985,u),H*0+k*c[1]); M=np.float32([[k,0,540-C0.pr((0,0,0))[0]*k+s_[0]],[0,k,0]]); oy=lerp(960,1000,u)-c[1]*k; oy=float(np.clip(oy,H-k*SZ0[1]+6,-6)) ; M[1,2]=oy+np.clip(s_[1],-5,5); C=C0.crop(-M[0,2]/k,-M[1,2]/k,W,H,k)
     sh=sombra(C0,z,h_); im=im*(1-.985*sh)[...,None]; gl=max(0.,1-h/38)*(1-ease(35.05,35.3,t)); Yp,Xp=np.mgrid[0:C0.H,0:C0.W].astype(np.float32)
     p=[C0.c[i]+z*(((Xp-C0.cx)/C0.F)*C0.r[i]-((Yp-C0.cy)/C0.F)*C0.u[i]+C0.f[i]) for i in range(2)]; im=im+np.float32((.16,.115,.085))*(gl*900/(p[0]**2+p[1]**2+(h_+14)**2)*(z<4000)*.9)[...,None]; img=warp(im,M,border=cv2.BORDER_REPLICATE)
-    I=float(np.clip((30-h)/26,0,1))**1.2*(1-ease(35.05,35.9,t)*.72)*1.25; db,df=polvo(C,t,h_,I,150.*gl) if I>0 else (None,None)
+    I=float(np.clip((30-h)/26,0,1))**1.2*(1-ease(35.05,35.9,t)*.72)*1.25; I=max(I,.62*(1-ease(32.6,33.2,t))*ease(31.3,32.2,t)); db,df=polvo(C,t,h_,I,150.*gl) if I>0 else (None,None)
     if db is not None: img=over(img,db)
     Mv=T4(0,0,ZB+h_); m=1-ease(32.6,33.2,t)
-    if m>0: img=img+plumes(jets(Mv,ES,26,5.5*m,r=.8,fl=.1,t=t,ap=3.2,dia=.4,col=(1.,.86,.82)),C,t,zg=.3)
+    if m>0: img=img+plumes(jets(Mv,ES,50,1.05*m,r=.8,fl=.06,t=t,ap=6.5,dia=.15,col=(1.,.86,.84)),C,t,zg=.3)
     i=int(np.clip(np.searchsorted(HS,h_,side='right')-1,0,2)); w=float(np.clip((h_-HS[i])/(HS[i+1]-HS[i]),0,1)); el=0
     for j,q in((i,1-w),(i+1,w)):
         if q<.01: continue

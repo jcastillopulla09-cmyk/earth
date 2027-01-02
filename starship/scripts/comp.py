@@ -111,7 +111,8 @@ def smoke(sim,fr,M,q,lights=(),fire=0.,sigma=.4,ero=.5,ns=.35,split=None,f=.5,su
     """Humo volumetrico: devuelve (detras, delante) respecto al plano del cohete."""
     nn,dx,o=sims.META[sim]; N=len(glob.glob(f'{R0}/cache/sim/{sim}/*.z')); i=int(np.clip(fr,0,max(N-1,0)));
     if N==0 or fr<0: z_=np.zeros((H,W,4),np.float32); return z_ if split is None else (z_,z_)
-    d,v=sims.load(sim,i); cam=cam or vcam(M,f)
+    d,v=sims.load(sim,i); w_=float(np.clip(fr,0,max(N-1,0)))-i; cam=cam or vcam(M,f)
+    if w_>.02 and i+1<N: d1,v1=sims.load(sim,i+1); d=np.clip(np.rint(d*np.float32(1-w_)+d1*np.float32(w_)),0,255).astype(np.uint8); v=np.rint(v*np.float32(1-w_)+v1*np.float32(w_)).astype(np.int8)      # mezcla entre pasos de la simulacion: el humo avanza en cada cuadro
     if sim=='motor':   # despeja el aire pegado al lente
         z_,y_,x_=(np.arange(n)*dx for n in d.shape); q=np.sqrt((x_[None,None]+o[0]-cam.c[0])**2+(y_[None,:,None]+o[1]-cam.c[1])**2+(z_[:,None,None]+o[2]-cam.c[2])**2); d=(d*np.clip((q-4.)/7.,0,1)**1.5).astype(d.dtype)
     k_=0; kw=dict(sun=sun,sun_c=sc,sky=sky,ground=gr,sigma=sigma,ero=ero,ns=ns,phase=(fr/30/1.2)%1,period=1.2,lights=lights,fire=fire,albedo=alb,seed=int(fr)%97,step=step,warp=warp)
