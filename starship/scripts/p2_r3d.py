@@ -99,7 +99,7 @@ def orb(nm,cam,a,b,st,sc,spp,thr=.02):
     s2,m2=dos_naves(); R.space(down=tuple(Q.DN_S),k=1.0,hz=.24); entorno_foto(); R.sun(Q.SUN_S,5.2); fs=list(range(round(a*30),round(b*30)+1,max(1,round((b-a)*30)//2) if qk else st))
     if os.environ.get('SOLO'): fs=[int(v) for v in os.environ['SOLO'].split(',')]
     for f in fs: t=f/30; pon2(s2,t); R.show(K('HLS')+K('SHIP2')); R.rnd(f'{nm}_{f:04d}',cam(t).scaled(sc),spp,True,thr=thr)
-def j_s6(): orb('s6',Q.cam_s6,15.9,19.7,2,1.,34)
+def j_s6(): os.environ['SIN_FOTO']='1'; orb('s6',Q.cam_s6,15.9,19.7,2,1.,34)
 def j_s7(): orb('s7',lambda t:con_dof(Q.cam_s7(t),(-5.55,-.9,11.9),.085),19.3,22.3,2,1.,24,.03)
 def j_s8(): orb('s8',Q.cam_s8,21.9,28.7,3,1.,32)
 def pbr_sitio():
