@@ -86,6 +86,7 @@ def laguna(c,pr,rng,quick):
     for c_,w_,k in((math.log(150),.13,1.),(math.log(262),.075,.8),(math.log(430),.10,.95),(math.log(760),.07,.8),(math.log(1250),.10,.9),(math.log(2150),.08,.9),(math.log(3700),.16,1.5)): h=np.maximum(h,k*(1-((ld-c_-.10*nb)/w_)**2)+.25*nf-.25)
     h=np.clip(h,-.5,1.2)*.55; U_=d0+D; Vv=U_[...,None]*np.array([*F2,0])+(V_+10)[...,None]*np.array([*R2,0]); Vv[...,2]=h; a,k=D.shape; i,j=np.meshgrid(np.arange(a-1),np.arange(k-1),indexing='ij'); F=np.stack([i*k+j,i*k+j+1,(i+1)*k+j+1,(i+1)*k+j],-1).reshape(-1,4)[:,::-1]; o=mesh('barras',Vv.reshape(-1,3),F,c,simple('lodo_lag',(.070,.052,.034),.75,0,.05,.6,.5),True)
     if o.data.polygons[0].normal.z<0: o.data.flip_normals()
+    if 'P' in pr: import verde; return verde.orillas(c,pr,rng,quick,d0,d,h,nf,a,k)
     for lo,hi,N,hh,wd,nm in((90,520,26000 if not quick else 7000,.62,.013,'a'),(520,1600,26000 if not quick else 6000,.9,.04,'b')):
         r=np.exp(rng.uniform(math.log(lo),math.log(hi),N*3)); w=rng.uniform(-1,1,N*3); iu=np.searchsorted(d,r).clip(0,a-1); iv=((w+1)/2*(k-1)).astype(int); ok=(h[iu,iv]>.10)&(nf[iu,iv]>-.5+rng.normal(0,.5,N*3)); r,w=r[ok][:N],w[ok][:N]; p=(d0+r)[:,None]*F2+(10+w*(r*.056+6))[:,None]*R2; X.meadow(c,None,rng,p,hh,wd,11,'pasto_lag_'+nm,.30)
     r=np.exp(rng.uniform(math.log(700),math.log(3840),9000)); w=rng.uniform(-1,1,9000); iu=np.searchsorted(d,r).clip(0,a-1); iv=((w+1)/2*(k-1)).astype(int); ok=(h[iu,iv]>.16); r,w=r[ok],w[ok]

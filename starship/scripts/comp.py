@@ -107,7 +107,7 @@ def firelit(M,z,Mc=None):
     fm=firemap(M,z); tw=warp(E('t_tor'),M)[...,3]; y=M[1,1]*CTP.pr((0,0,64.))[1]+M[1,2]; g=np.clip((np.arange(H,dtype=np.float32)[:,None]-y)/14,0,1); m=np.maximum(tw,g)[...,None]
     if Mc is None: return fm*m,None
     s_=lambda a:cv2.GaussianBlur(cv2.resize(a,(W//4,H//4),interpolation=cv2.INTER_AREA),(0,0),7); a=(warp(E('t_af_8'),M)[...,3]+warp(E('t_an_8'),M)[...,3]+warp(E('t_car'),M)[...,3]).clip(0,1); q=s_(fm*(1-m)*a[...,None])/(s_(a*(1-m[...,0]))[...,None]+.02); dy=Mc[1,2]-M[1,2]; q=cv2.warpAffine(cv2.resize(q,(W,H)),np.float32([[1,0,0],[0,1,dy]]),(W,H)); return fm*m,q
-def smoke(sim,fr,M,q,lights=(),fire=0.,sigma=.4,ero=.5,ns=.35,split=None,f=.5,sun=SUNV,sc=SC,sky=SKY,gr=GRD,alb=(.97,.975,.98),cam=None,step=None,warp=None):
+def smoke(sim,fr,M,q,lights=(),fire=0.,sigma=.4,ero=.5,ns=.35,split=None,f=.5,sun=SUNV,sc=SC,sky=SKY,gr=GRD,alb=(.97,.975,.98),cam=None,step=None,warp=None,fina=0.,sem=None,per=1.2):
     """Humo volumetrico: devuelve (detras, delante) respecto al plano del cohete."""
     nn,dx,o=sims.META[sim]; N=len(glob.glob(f'{R0}/cache/sim/{sim}/*.z')); i=int(np.clip(fr,0,max(N-1,0)));
     if N==0 or fr<0: z_=np.zeros((H,W,4),np.float32); return z_ if split is None else (z_,z_)
@@ -115,7 +115,7 @@ def smoke(sim,fr,M,q,lights=(),fire=0.,sigma=.4,ero=.5,ns=.35,split=None,f=.5,su
     if w_>.02 and i+1<N: d1,v1=sims.load(sim,i+1); d=np.clip(np.rint(d*np.float32(1-w_)+d1*np.float32(w_)),0,255).astype(np.uint8); v=np.rint(v*np.float32(1-w_)+v1*np.float32(w_)).astype(np.int8)      # mezcla entre pasos de la simulacion: el humo avanza en cada cuadro
     if sim=='motor':   # despeja el aire pegado al lente
         z_,y_,x_=(np.arange(n)*dx for n in d.shape); q=np.sqrt((x_[None,None]+o[0]-cam.c[0])**2+(y_[None,:,None]+o[1]-cam.c[1])**2+(z_[:,None,None]+o[2]-cam.c[2])**2); d=(d*np.clip((q-4.)/7.,0,1)**1.5).astype(d.dtype)
-    k_=0; kw=dict(sun=sun,sun_c=sc,sky=sky,ground=gr,sigma=sigma,ero=ero,ns=ns,phase=(fr/30/1.2)%1,period=1.2,lights=lights,fire=fire,albedo=alb,seed=int(fr)%97,step=step,warp=warp)
+    k_=0; kw=dict(sun=sun,sun_c=sc,sky=sky,ground=gr,sigma=sigma,ero=ero,ns=ns,phase=(fr/30/per)%1,period=per,lights=lights,fire=fire,albedo=alb,seed=int(fr)%97 if sem is None else sem,step=step,warp=warp,fina=fina)
     if split is None: return cv2.resize(volume(d,v,dx,o,cam,**kw),(W,H),interpolation=cv2.INTER_CUBIC)
     fr_=volume(d,v,dx,o,cam,depth=np.full((cam.H,cam.W),split,np.float32),**kw); al=volume(d,v,dx,o,cam,**kw)
     bk=np.empty_like(al); T=1-fr_[...,3:4]; bk[...,:3]=np.where(T>.004,(al[...,:3]-fr_[...,:3])/np.maximum(T,.004),0); bk[...,3:4]=np.where(T>.004,1-(1-al[...,3:4])/np.maximum(T,.004),0); bk=np.clip(bk,0,8); bk[...,3]=np.clip(bk[...,3],0,1)

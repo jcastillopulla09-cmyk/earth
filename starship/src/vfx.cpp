@@ -112,14 +112,14 @@ extern "C" void vol_render(const uint8_t*D8,const int8_t*VL,int nx,int ny,int nz
     if(!near)continue;ts[I]=tau(i,j,k,sun,400,26)*sg;float a=0;for(V3 d:dirs)a+=exp(-.55f*sg*tau(i,j,k,d,60,9));ao[I]=a/5;
     V3 p=o+V3((2*i+1.f)*dx,(2*j+1.f)*dx,(2*k+1.f)*dx);V3 s;for(int q=0;q<nl;q++){const float*e=luz+7*q;V3 d=V3(e[0],e[1],e[2])-p;float r=len(d);float t=tau(i,j,k,d*(1/(r+1e-3f)),r,14)*sg;float w=(.75f*exp(-t*.55f)+.25f*exp(-t*.12f))/(r*r+e[3]*e[3]);s=s+V3(e[4],e[5],e[6])*w;}fl[I]=s;}
   float ero=par[14],ns=par[15],ph=par[16],pe=par[17];float mu=0;int vx=nx/2,vy=ny/2,vz=nz/2;
-  float wa=par[21];
+  float wa=par[23],ds=par[24];      // ds: distancia de la sombra fina (m); 0 = sin ella
   auto dens=[&](V3 p,float&cr)->float{float x=(p.x-o.x)/dx-.5f,y=(p.y-o.y)/dx-.5f,z=(p.z-o.z)/dx-.5f;cr=.5f;if(x<0||y<0||z<0||x>=nx-1||y>=ny-1||z>=nz-1)return 0;
      // detalle llevado por la corriente en dos fases: deformacion de dominio + erosion tipo coliflor
-     int i=min(vx-1,(int)(x*.5f+.5f)),j=min(vy-1,(int)(y*.5f+.5f)),k=min(vz-1,(int)(z*.5f+.5f));const int8_t*q=VL+3*((size_t)i+vx*(j+(size_t)vy*k));V3 v(q[0]*.5f,q[1]*.5f,q[2]*.5f);float out=0,nn_=0;
+     float vX=cl(x*.5f,0,vx-1.001f),vY=cl(y*.5f,0,vy-1.001f),vZ=cl(z*.5f,0,vz-1.001f);int i=vX,j=vY,k=vZ;float fa=vX-i,fb=vY-j,fc=vZ-k;V3 v;for(int m=0;m<8;m++){const int8_t*q=VL+3*((size_t)(i+(m&1))+vx*((j+((m>>1)&1))+(size_t)vy*(k+(m>>2))));float w=((m&1)?fa:1-fa)*((m&2)?fb:1-fb)*((m&4)?fc:1-fc)*.5f;v=v+V3(q[0],q[1],q[2])*w;}float out=0,nn_=0;
      for(int m=0;m<2;m++){float f=fmodf(ph+m*.5f,1.f),w=1-fabsf(2*f-1);if(w<.02f)continue;V3 c=(p-v*((f-.5f)*pe))*ns+V3(m*37.f,m*11.f,m*71.f);
        V3 cw=c*.42f;float X=x,Y_=y,Z=z;if(wa>0){float s=wa/dx;X+=s*(tx(cw.x+9,cw.y,cw.z)+.45f*tx(c.x+3,c.y+19,c.z));Y_+=s*(tx(cw.x,cw.y+23,cw.z)+.45f*tx(c.x+41,c.y,c.z+5));Z+=s*.8f*(tx(cw.x,cw.y,cw.z+51)+.45f*tx(c.x,c.y+7,c.z+29));Z=max(Z,.01f);}
        float d=smp(D,nx,ny,nz,X,Y_,Z);if(d<.003f)continue;float n=.55f*fabsf(tx(c.x,c.y,c.z))+.38f*fabsf(tx(c.x*2.1f,c.y*2.1f,c.z*2.1f))+.27f*fabsf(tx(c.x*4.3f+9,c.y*4.3f,c.z*4.3f))+.16f*fabsf(tx(c.x*8.9f+9,c.y*8.9f,c.z*8.9f));
-       float edge=1-ss(.10f,1.30f,d);float e=d-ero*(.18f+.82f*edge)*(.62f-1.05f*n);if(e>0){out+=w*e*1.25f;}nn_+=w*n;}
+       float edge=1-ss(.10f,1.30f,d);float e=d-ero*(.18f+.82f*edge)*(.62f-1.05f*n);e=min(e,d*2.2f);if(e>0){out+=w*e*1.25f;}nn_+=w*n;}
      cr=nn_;return out;};
   float st=par[1];V3 b1=o+V3(nx*dx,ny*dx,nz*dx);
 #pragma omp parallel for schedule(dynamic,4)
@@ -127,7 +127,7 @@ extern "C" void vol_render(const uint8_t*D8,const int8_t*VL,int nx,int ny,int nz
     float t0=0,t1=1e9;for(int a=0;a<3;a++){float c=a==0?C.c.x:a==1?C.c.y:C.c.z,e=a==0?d.x:a==1?d.y:d.z,lo=a==0?o.x:a==1?o.y:o.z,hi=a==0?b1.x:a==1?b1.y:b1.z;float q=1/(fabsf(e)<1e-9f?1e-9f:e);float A=(lo-c)*q,B=(hi-c)*q;if(A>B)swap(A,B);t0=max(t0,A);t1=min(t1,B);}
     if(depth)t1=min(t1,depth[(size_t)y*W+x]);if(t1<=t0)continue;float T=1;V3 L;float cs=dot(d,sun);float p0=hg(cs,.75f)*.6f+hg(cs,-.25f)*.4f,p1=hg(cs,.35f),p2=1/(4*3.14159f);
     float t=t0+st*rnd(seed*7919u+(uint32_t)(y*W+x));while(t<t1&&T>.008f){V3 p=C.c+d*t;float X=(p.x-o.x)/dx-.5f,Yy=(p.y-o.y)/dx-.5f,Zz=(p.z-o.z)/dx-.5f;float c=smp(Dm,hx,hy,hz,X*.5f-.25f,Yy*.5f-.25f,Zz*.5f-.25f);if(c<.0015f){t+=st*2.2f;continue;}
-      float cr;float e=dens(p,cr);if(e>0){float hxx=X*.5f-.25f,hyy=Yy*.5f-.25f,hzz=Zz*.5f-.25f;float tt=smp(ts,hx,hy,hz,hxx,hyy,hzz)+.35f*e*sg*dx;float A=smp(ao,hx,hy,hz,hxx,hyy,hzz);int i=cl(hxx+.5f,0,hx-1),j=cl(hyy+.5f,0,hy-1),k=cl(hzz+.5f,0,hz-1);
+      float cr;float e=dens(p,cr);if(e>0){float hxx=X*.5f-.25f,hyy=Yy*.5f-.25f,hzz=Zz*.5f-.25f;float tt=smp(ts,hx,hy,hz,hxx,hyy,hzz)+.35f*e*sg*dx;if(ds>0){float c2;tt+=(dens(p+sun*ds,c2)*ds+dens(p+sun*(ds*2.6f),c2)*ds*1.8f)*sg*.55f;}float A=smp(ao,hx,hy,hz,hxx,hyy,hzz);int i=cl(hxx+.5f,0,hx-1),j=cl(hyy+.5f,0,hy-1),k=cl(hzz+.5f,0,hz-1);
         // interpolacion trilineal del fuego
         float fx=cl(hxx,0,hx-1.001f),fy=cl(hyy,0,hy-1.001f),fz=cl(hzz,0,hz-1.001f);int I=fx,J=fy,K=fz;float a1=fx-I,b2=fy-J,c1=fz-K;V3 F;for(int m=0;m<8;m++){float w=((m&1)?a1:1-a1)*((m&2)?b2:1-b2)*((m&4)?c1:1-c1);F=F+fl[(size_t)(I+(m&1))+hx*((J+((m>>1)&1))+(size_t)hy*(K+(m>>2)))]*w;}
         float powder=(1-.45f*exp(-e*sg*7.f))*cl(.62f+.95f*cr,.5f,1.25f);float sl=(p0*exp(-tt)+.62f*p1*exp(-.42f*tt)+.42f*p2*exp(-.13f*tt))*9.2f*powder;float up=cl(.5f+.5f*(p.z-par[18])/40.f,0,1);

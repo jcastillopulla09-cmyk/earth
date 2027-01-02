@@ -38,8 +38,8 @@ class Sim:
     def dump(s):
         nx,ny,nz=s.n; d=np.empty((nz,ny,nx),np.uint8); v=np.empty((nz//2,ny//2,nx//2,3),np.int8); L.sim_dump(s.p,P(d),P(v)); return d,v
     def free(s): L.sim_free(s.p)
-def volume(d,v,dx,org,cam,sun,sun_c=(5,4.7,4.2),sky=(.5,.62,.85),ground=(.25,.23,.2),sigma=.12,step=None,ero=.5,ns=.5,phase=0,period=1.,zg=0,lights=(),fire=1.,albedo=(.97,.97,.97),depth=None,seed=1,warp=None):
-    nz,ny,nx=d.shape; par=f32([sigma,step or dx*.8,*nrm(sun),*sun_c,*sky,*ground,ero,ns,phase,period,zg,fire,*albedo,(1.1/ns if warp is None else warp)]); l=f32(lights) if len(lights) else f32(np.zeros((1,7)))
+def volume(d,v,dx,org,cam,sun,sun_c=(5,4.7,4.2),sky=(.5,.62,.85),ground=(.25,.23,.2),sigma=.12,step=None,ero=.5,ns=.5,phase=0,period=1.,zg=0,lights=(),fire=1.,albedo=(.97,.97,.97),depth=None,seed=1,warp=None,fina=0.):
+    nz,ny,nx=d.shape; par=f32([sigma,step or dx*.8,*nrm(sun),*sun_c,*sky,*ground,ero,ns,phase,period,zg,fire,*albedo,(1.1/ns if warp is None else warp),fina]); l=f32(lights) if len(lights) else f32(np.zeros((1,7)))
     o=np.empty((cam.H,cam.W,4),np.float32); dd=None if depth is None else f32(depth)
     L.vol_render(P(d),P(v),nx,ny,nz,dx,P(f32(org)),P(cam.a()),cam.W,cam.H,P(par),len(lights),P(l),P(dd),P(o),seed); return o
 def plumes(pl,cam,t,zg=-1e9,depth=None,n=26,shutter=1/60,out=None):
