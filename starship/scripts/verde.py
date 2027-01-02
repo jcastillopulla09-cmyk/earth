@@ -63,7 +63,7 @@ def protos(rapido=False):
 def esparce(c,nm,ob,pos,alt,rng,ancho=1.):
     """Instancia ob (altura 1) sobre una cara por planta: posicion, altura y giro al azar."""
     n=len(pos); a=rng.uniform(0,TAU,n); s=alt/2; ca,sa=np.cos(a)*s,np.sin(a)*s; V=np.stack([np.stack([pos[:,0]+x*ca-y*sa,pos[:,1]+x*sa+y*ca,pos[:,2]],1) for x,y in((-1,-1),(1,-1),(1,1),(-1,1))],1).reshape(-1,3); p=mesh('sem_'+nm,V,np.arange(n*4).reshape(-1,4),c,None,False); q=ob.copy(); c.objects.link(q); q.parent=p; q.matrix_world=Matrix.Identity(4); q.scale=(ancho,ancho,1.); p.instance_type='FACES'; p.use_instance_faces_scale=True; p.instance_faces_scale=1.; p.show_instancer_for_render=False; p.hide_render=False; q.hide_render=False; return p
-def sembrar(c,pal,rapido=False,seed=4,P=None,ancho=None):
+def sembrar(c,pal,rapido=False,seed=4,P=None,ancho=None,palmas=True):
     rng=np.random.default_rng(seed); P=P or protos(rapido); hv=ancho or (lambda u:36+(u+640)*.24)
     def puntos(campo,dens,um,u0=-400.,u1=600.):
         n=int(dens*(u1-u0)*2*hv(u1)); u=rng.uniform(u0,u1,n); v=rng.uniform(-1,1,n)*hv(u1); k=np.abs(v)<hv(u); u,v=u[k],v[k]; iu=((u-U0)/(U1-U0)*N).astype(int).clip(0,N-1); iv=((v+VH)/(2*VH)*N).astype(int).clip(0,N-1); k=campo[iu,iv]>um+rng.uniform(0,.35,len(u)); u,v,iu,iv=u[k],v[k],iu[k],iv[k]; return np.stack([u*F2[0]+v*R2[0],u*F2[1]+v*R2[1],D['z'][iu,iv]-.08],1),u
@@ -73,7 +73,7 @@ def sembrar(c,pal,rapido=False,seed=4,P=None,ancho=None):
     for i in range(6): j=t==i; j.any() and esparce(c,f'jun{i}',P['junco'][i],q[j],rng.uniform(.55,1.35,j.sum()),rng,1.25)
     q,u=puntos(D['mar'],.22*k,.35); t=rng.integers(0,4,len(q)); M_=(P.get('roo',[])+P.get('s4',[]))[:4]
     for i in range(4): j=t==i; j.any() and M_ and esparce(c,f'mar{i}',M_[i%len(M_)],q[j],rng.uniform(.40,1.30,j.sum())*rng.uniform(.7,1.,j.sum()),rng,1.35)
-    o=p[::90]; [FL.planta(c,pal[rng.integers(4)],tuple(x),rng.uniform(.75,1.1),rng.uniform(0,TAU)) for x in o]; print('verde',len(p),len(q),len(o),flush=True)
+    o=p[::90] if palmas else []; [FL.planta(c,pal[rng.integers(4)],tuple(x),rng.uniform(.75,1.1),rng.uniform(0,TAU)) for x in o]; print('verde',len(p),len(q),len(o),flush=True)
 def orillas(c,pr,rng,quick,d0,d,h,nf,na,nk):
     """Vegetacion de la laguna: juncos y matas de marisma cerca, manglar y palmas en las barras lejanas."""
     import extras as X

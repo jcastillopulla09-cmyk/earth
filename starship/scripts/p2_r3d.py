@@ -109,7 +109,7 @@ def pbr_sitio():
     A('torre_pintura','chapa',4.1,.40,.4,.004,'pos')
     for m_ in('acero_booster','acero_ship','acero_piezas'): A(m_,'manchas',5.3,.45,.6,.001,'obj',13.)
 def j_florida():
-    import florida as FL,verde as V; V.preparar(c,qk); pr=FL.mata_protos(c); V.sembrar(c,pr['palma'],qk); V.luz(R); X.pose_arms(ZP+118,34); b.location.z=ZP; sh.location.z=ZP+72.3; vehicle.set_wear(b,frost=.24); vehicle.set_wear(sh,frost=.22); C=Q.cam_fl(-.02,1.14); T1=R.TOR()+R.CAR()+R.ARMS()+R.KB()+R.KS(); T2=[o for o in TODO() if o.name.startswith('antA_')]; T3=[o for o in TODO() if o.name.startswith('antB_')]; al=T1+T2+T3; rs=[o for o in TODO() if o not in al]; pbr_sitio(); R.show(rs,(),al); R.rnd('fl',C,40,True,bounces=4)
+    import florida as FL,verde as V; V.preparar(c,qk); pr=FL.mata_protos(c); V.sembrar(c,pr['palma'],qk,palmas=False); V.luz(R); X.pose_arms(ZP+118,34); b.location.z=ZP; sh.location.z=ZP+72.3; vehicle.set_wear(b,frost=.24); vehicle.set_wear(sh,frost=.22); C=Q.cam_fl(-.02,1.14); T1=R.TOR()+R.CAR()+R.ARMS()+R.KB()+R.KS(); T2=[o for o in TODO() if o.name.startswith('antA_')]; T3=[o for o in TODO() if o.name.startswith('antB_')]; al=T1+T2+T3; rs=[o for o in TODO() if o not in al]; pbr_sitio(); R.show(rs,(),al); R.rnd('fl',C,40,True,bounces=4)
     bx=lambda u,v,r_,z:np.array([FL.W3(u+a,v+b_,zz) for a in(-r_,r_) for b_ in(-r_,r_) for zz in(-2,z)])
     for nm,V_,pt,sp in(('fl_t1',T1,bx(0,-3,32,166),40),('fl_t2',T2,bx(196,-84,40,113),28),('fl_t3',T3,bx(118,57,16,90),28)): R.show(V_,rs,[o for o in al if o not in V_]); R.rnd(nm,C,sp,True,pt,bounces=4)
 def j_laguna():
