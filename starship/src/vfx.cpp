@@ -141,7 +141,7 @@ extern "C" void plume_render(int n,const float*pl,const float*cam,int W,int H,fl
   #pragma omp parallel for schedule(dynamic,8)
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){float*O=out+3*((size_t)y*W+x);V3 d=C.ray(x+.5f,y+.5f);d=nrm(d);float zmax=depth?depth[(size_t)y*W+x]:1e9f;V3 acc;float jit=rnd((uint32_t)(y*W+x)+(uint32_t)(time*977)*131u);
     for(int q=0;q<n;q++){const float*e=pl+16*q;float I=e[8];if(I<=0)continue;V3 p(e[0],e[1],e[2]),a(e[3],e[4],e[5]);float r=e[6],L=e[7],ap=e[11],dia=e[12];int ty=(int)e[9];float Rm=r*(1+ap)*2.4f;
-      V3 b=cross(fabsf(a.z)>.9f?V3(1,0,0):V3(0,0,1),a);b=nrm(b);V3 c=cross(a,b);V3 w=C.c-p;float hp=sqrtf(dot(w,w))/C.F/(r*.9f);float a1=exp(-hp*hp*9.6f*1.6f),a2=exp(-hp*hp*59.f*1.6f);      // apaga el ruido mas fino que un pixel
+      V3 b=cross(fabsf(a.z)>.9f?V3(1,0,0):V3(0,0,1),a);b=nrm(b);V3 c=cross(a,b);V3 w=C.c-p;float hp=sqrtf(dot(w,w))/C.F/(r*.9f);float a1=exp(-hp*hp*9.6f*1.6f),a2=exp(-hp*hp*59.f*1.6f),a0=exp(-hp*hp*9.f);      // apaga el ruido mas fino que un pixel
       // cilindro envolvente (cono): tramo del rayo
       float da=dot(d,a),wa=dot(w,a);V3 dp=d-a*da,wp=w-a*wa;float A=dot(dp,dp),B=dot(dp,wp),Q=dot(wp,wp)-Rm*Rm;float t0,t1;if(A<1e-8f){if(Q>0)continue;t0=0;t1=1e9;}else{float D=B*B-A*Q;if(D<0)continue;D=sqrtf(D);t0=(-B-D)/A;t1=(-B+D)/A;}
       if(fabsf(da)>1e-6f){float s0=(-r*.2f-wa)/da,s1=(L-wa)/da;if(s0>s1)swap(s0,s1);t0=max(t0,s0);t1=min(t1,s1);}t0=max(t0,0.f);t1=min(t1,zmax);if(t1<=t0)continue;
@@ -151,7 +151,7 @@ extern "C" void plume_render(int n,const float*pl,const float*cam,int W,int H,fl
         float fin=ss(1.f,.45f,u);float core,sh,mid;V3 E;
         if(ty==1){float f=1/((1+3.2f*u)*(1+3.2f*u));core=exp(-rn*rn*5.5f)*exp(-u*5);mid=exp(-rn*rn*1.6f)*f*fin;sh=exp(-powf((rn-1.f)/.22f,2))*f*fin;core*=fin;E=V3(1.0f,.98f,1.25f)*(core*3.0f)+V3(.30f,.42f,1.0f)*(mid*.55f)+V3(.62f,.40f,1.0f)*(sh*.30f);}
         else{ // nucleo azul-blanco, capa de mezcla violeta, cola naranja muy tenue; diamantes de choque
-          float cl_=1.62f*r*2;float zc=s/cl_;float fr=zc-floorf(zc);float dd=exp(-powf((fr-.5f)/.17f,2)-powf(ro/(.30f+.12f*fabsf(fr-.5f)),2))*exp(-zc*.24f)*(zc>.35f);float brr=.72f+.28f*cosf(6.2832f*(zc-.5f))*exp(-zc*.18f);
+          float cl_=1.62f*r*2;float zc=s/cl_;float fr=zc-floorf(zc);float dd=exp(-powf((fr-.5f)/.17f,2)-powf(ro/(.30f+.12f*fabsf(fr-.5f)),2))*exp(-zc*.24f)*(zc>.35f);dd*=a0;float brr=.72f+.28f*a0*cosf(6.2832f*(zc-.5f))*exp(-zc*.18f);
           core=exp(-rn*rn*4.2f)*exp(-u*3.1f)*brr;mid=exp(-rn*rn*1.7f)*exp(-u*1.7f)*fin;sh=exp(-powf((rn-.92f)/.30f,2))*fin;float hot=ss(.05f,.55f,u);V3 cm=mix(V3(.70f,.74f,1.25f),V3(1.35f,.62f,.26f),hot),cs=mix(V3(.55f,.30f,1.05f),V3(1.15f,.40f,.20f),ss(.08f,.65f,u));
           core*=ss(1.f,.55f,u);E=V3(1.12f,1.05f,1.12f)*(core*2.6f)+cm*(mid*(.55f+.35f*k)*(1-.25f*u))+cs*(sh*.26f*(1+.6f*k2))+V3(1.30f,1.05f,.95f)*(dd*dia*5.0f);if(ty==2)E=E*1.f;}
         em=em+E*max(0.f,1+.25f*k2);}
