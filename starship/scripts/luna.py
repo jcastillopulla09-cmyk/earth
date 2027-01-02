@@ -30,6 +30,16 @@ def huellas(pts,paso=.62,seed=0):
     for s in np.arange(0,L[-1],paso): x,y=np.interp(s,L,P[:,0]),np.interp(s,L,P[:,1]); x1,y1=np.interp(s+.1,L,P[:,0]),np.interp(s+.1,L,P[:,1]); a=math.atan2(y1-y,x1-x) if s+.1<L[-1] else a; l=1 if i%2 else -1; HUE.append((x-math.sin(a)*l*.15+r.normal(0,.03),y+math.cos(a)*l*.15+r.normal(0,.03),a+r.normal(0,.10),l)); i+=1
 _DEM=None; GIRO=float(os.environ.get('GIRO','0'))
 SITIOS=[('Site01',664,2040,330.),('Site01',280,2008,345.),('Site01',1592,632,345.),('Site23',3768,2136,210.),('Site23',1048,3704,150.)]
+ROD=[]                                                   # rodadas del vehiculo: polilineas
+def rodadas(pts,ancho=1.96):
+    P=np.asarray(pts,float); u=np.linspace(0,1,160); t=np.linspace(0,1,len(P)); k=np.stack([np.interp(u,t,P[:,0]),np.interp(u,t,P[:,1])],1); k=np.stack([np.convolve(np.pad(k[:,i],12,mode='edge'),np.ones(25)/25,'valid') for i in(0,1)],1); ROD.append((k,ancho))
+def con_rodadas(x,y,h):
+    for k,an in ROD:
+        m=(x>k[:,0].min()-2)&(x<k[:,0].max()+2)&(y>k[:,1].min()-2)&(y<k[:,1].max()+2)
+        if not m.any(): continue
+        from scipy.spatial import cKDTree
+        d,i=cKDTree(k).query(np.stack([x[m],y[m]],1)); T=np.gradient(k,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); q=np.stack([x[m],y[m]],1)-k[i]; lat=q[:,0]*-T[i,1]+q[:,1]*T[i,0]; lon=i*np.linalg.norm(k[1]-k[0])+(q*T[i]).sum(1); w=np.abs(np.abs(lat)-an/2); ok=d<2.; s=ss_(.15,.10,w); h[m]+=ok*(-s*(.022-.007*(.5+.5*np.sin((lon+w*1.2)*2*math.pi/.085)))+.010*np.exp(-((w-.17)/.035)**2))
+    return h
 def montes(x,y):
     """Relieve real del polo sur lunar (LOLA, NASA GSFC, 5 m/px), girado para que la vista util quede hacia +Y."""
     global _DEM
@@ -58,7 +68,7 @@ def malla(c,C,mat,az,hw,na=1500,px=.8,r0=1.):
     """Malla polar: fina en el cono de vista, gruesa alrededor (sombras y rebote)."""
     cx,cy=C.c[0],C.c[1]; hc=C.c[2]-float(altura(np.array([cx]),np.array([cy]))[0]); rr=anillos(C.F,hc,r0,px=px)
     def patch(a0,a1,na_,rr_):
-        a=np.linspace(a0,a1,na_); R_,A=np.meshgrid(rr_,a,indexing='ij'); D=np.broadcast_to(np.gradient(rr_)[:,None],R_.shape); x=cx+R_*np.cos(A); y=cy+R_*np.sin(A); h=altura(x,y,np.maximum(D,R_*(a[1]-a[0])*.7)); h=con_huellas(x,y,h) if HUE else h; n=len(rr_); i,k=np.meshgrid(np.arange(n-1),np.arange(na_-1),indexing='ij'); f=np.stack([i*na_+k,(i+1)*na_+k,(i+1)*na_+k+1,i*na_+k+1],-1).reshape(-1,4); return np.stack([x,y,h],-1).reshape(-1,3),f
+        a=np.linspace(a0,a1,na_); R_,A=np.meshgrid(rr_,a,indexing='ij'); D=np.broadcast_to(np.gradient(rr_)[:,None],R_.shape); x=cx+R_*np.cos(A); y=cy+R_*np.sin(A); h=altura(x,y,np.maximum(D,R_*(a[1]-a[0])*.7)); h=con_huellas(x,y,h) if HUE else h; h=con_rodadas(x,y,h) if ROD else h; n=len(rr_); i,k=np.meshgrid(np.arange(n-1),np.arange(na_-1),indexing='ij'); f=np.stack([i*na_+k,(i+1)*na_+k,(i+1)*na_+k+1,i*na_+k+1],-1).reshape(-1,4); return np.stack([x,y,h],-1).reshape(-1,3),f
     print('malla',len(rr),'x',na,'alto camara',round(hc,2),flush=True); v,f=patch(az-hw,az+hw,na,rr); a=mesh('luna_cerca',v,f,c,mat,True); v,f=patch(az+hw,az-hw+2*math.pi,300,r0*(14000/r0)**np.linspace(0,1,300)); return a,mesh('luna_resto',v,f,c,mat,True)
 def suelo_mat():
     m,n,out=material('regolito'); g=n.new('ShaderNodeNewGeometry').outputs['Position']; cd=n.new('ShaderNodeCameraData').outputs['View Distance']; a=n.noise(g,.035,6,.62); b=n.noise(g,.9,6,.62); e=n.noise(g,17.,8,.70); f=n.noise(g,210.,3,.6); k=n.ss(cd,60,6); k2=n.ss(cd,14,2)

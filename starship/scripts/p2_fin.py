@@ -10,6 +10,7 @@ def sS9(t):
         a=cv2.cvtColor(cv2.imread(f'{R0}/cache/p2_luna6552.jpg'),cv2.COLOR_BGR2RGB).astype(np.float32)/255; a=np.clip(a-.012,0,1)**2.1; a=cv2.resize(a,(3112,3112),interpolation=cv2.INTER_AREA); k=3112/4149; y0,y1,x0,x1=(int(v*k) for v in(1040,1700,1640,2440)); e=a[y0:y1,x0:x1].copy(); f=a.copy(); f[y0-30:y1+30,x0-30:x1+30]=a[:200].mean((0,1)); return f,e,(x0,y0)
     f,e,(x0,y0)=_g('luna6552',carga); s_=shake(t,1.4); k=lerp(.708,.765,u); gx,gy=lerp(190,204,u),lerp(800,832,u); px,py=1500.,1500.                                    # el punto (px,py) de la foto cae en (gx+..,gy)
     M=np.float32([[k,0,gx+440-px*k+s_[0]],[0,k,gy-py*k+s_[1]]]); img=cv2.warpAffine(f,M,(W,H),flags=cv2.INTER_AREA,borderMode=cv2.BORDER_REFLECT_101); M2=M.copy(); M2[0,2]+=x0*k; M2[1,2]+=y0*k-26*u; img=np.maximum(img,cv2.warpAffine(e,M2,(W,H),flags=cv2.INTER_AREA)*1.25); Y=np.arange(H,dtype=np.float32)[:,None,None]; img=img*np.where(Y>gy+20,1.75,1.5)
+    img=disco(np.ascontiguousarray(np.float32(img)),2.6)
     d=(lerp(46,-6,u)+s_[0]+5*math.sin(t*.9),lerp(210,168,u)+s_[1]); C=cam2(Q.hls9(t),d); el=aen(entre('l9',t,837,8,(W,H)),[[1,0,d[0]],[0,1,d[1]]]); on=ease(29.05,29.35,t)
     if on>0: pl=jets(T4(0,0,.3),ES,30,7.5*on,r=.9,fl=.10,t=t,ap=3.4,dia=.4,col=(1.,.86,.82),far=0); fl=plumes(pl,C,t); img=img+fl
     img=over(img,el); img=rcs(img,C,t,[(28.5,(-4.5,-2,44),(-.9,-.5,0)),(28.9,(4.4,-2,8),(.9,-.5,0)),(30.4,(-4.5,-2,8),(-.9,-.6,0))])
@@ -32,7 +33,7 @@ def sombra(C0,z,h):
     for a in np.arange(6)*math.pi/3: lx,ly=6.0*math.cos(a),6.0*math.sin(a); d2=np.abs((p[0]-lx)*S_[1]-(p[1]-ly)*S_[0])/math.sqrt(q); s2=-((p[0]-lx)*S_[0]+(p[1]-ly)*S_[1])/q; z2=p[2]+s2*S_[2]-h; k=np.maximum(k,sm((.55-d2)/(2*pen))*sm((z2+.2)/(2*pen))*sm((4.2-z2)/(2*pen)))
     return (k*(s>-3)*(z<3000)).astype(np.float32)
 def sS10(t):
-    C0=Q.cam_l0(1.1); h=Q.baja(t); dt=t-Q.T_TD; h_=h-(.16*math.exp(-5*dt)*math.sin(9*dt) if dt>0 else 0); im=X('l0',SZ0)[...,:3]; z=prof('l0_z',SZ0); u=ease(31.3,36.2,t); k=lerp(.915,.97,u); c=C0.pr((0,0,lerp(50,28,ease(31.6,34.6,t)))); s_=shake(t,2.0)+vib(t,1.0*min(1,20/(h+12))*(1-ease(35.1,35.5,t))); ty=min(lerp(900,985,u),H*0+k*c[1]); M=np.float32([[k,0,540-C0.pr((0,0,0))[0]*k+s_[0]],[0,k,0]]); oy=lerp(960,1000,u)-c[1]*k; oy=float(np.clip(oy,H-k*SZ0[1]+6,-6)) ; M[1,2]=oy+np.clip(s_[1],-5,5); C=C0.crop(-M[0,2]/k,-M[1,2]/k,W,H,k)
+    C0=Q.cam_l0(1.1); h=Q.baja(t); dt=t-Q.T_TD; h_=h-(.16*math.exp(-5*dt)*math.sin(9*dt) if dt>0 else 0); im=_g('l0d',lambda:aplica(X('l0',SZ0)[...,:3],coc(G.zcru('l0_z',SZ0),262.,170.))); z=prof('l0_z',SZ0); u=ease(31.3,36.2,t); k=lerp(.915,.97,u); c=C0.pr((0,0,lerp(50,28,ease(31.6,34.6,t)))); s_=shake(t,2.0)+vib(t,1.0*min(1,20/(h+12))*(1-ease(35.1,35.5,t))); ty=min(lerp(900,985,u),H*0+k*c[1]); M=np.float32([[k,0,540-C0.pr((0,0,0))[0]*k+s_[0]],[0,k,0]]); oy=lerp(960,1000,u)-c[1]*k; oy=float(np.clip(oy,H-k*SZ0[1]+6,-6)) ; M[1,2]=oy+np.clip(s_[1],-5,5); C=C0.crop(-M[0,2]/k,-M[1,2]/k,W,H,k)
     sh=sombra(C0,z,h_); im=im*(1-.985*sh)[...,None]; gl=max(0.,1-h/38)*(1-ease(35.05,35.3,t)); Yp,Xp=np.mgrid[0:C0.H,0:C0.W].astype(np.float32)
     p=[C0.c[i]+z*(((Xp-C0.cx)/C0.F)*C0.r[i]-((Yp-C0.cy)/C0.F)*C0.u[i]+C0.f[i]) for i in range(2)]; im=im+np.float32((.16,.115,.085))*(gl*900/(p[0]**2+p[1]**2+(h_+14)**2)*(z<4000)*.9)[...,None]; img=warp(im,M,border=cv2.BORDER_REPLICATE)
     I=float(np.clip((30-h)/26,0,1))**1.2*(1-ease(35.05,35.9,t)*.72)*1.25; db,df=polvo(C,t,h_,I) if I>0 else (None,None)
@@ -54,15 +55,15 @@ def sS10(t):
 # ------------------------------------------------ caminata
 SZ2=(round(W*1.15),round(H*1.15))
 def sS11(t):
-    C0=Q.cam_l2(1.15); u=(t-35.8)/7.9; C1=Q.cam_l2(1.); C1.c=np.array([lerp(-7.57,-7.34,u),lerp(-41.47,-41.0,u),1.62+.02*u]); C1=cam2(C1,shake(t,2.2)); im=X('l2',SZ2)[...,:3]; z=prof('l2_z',SZ2,42.); tt=min(max(t,36.),43.5); w=entre('l2w',tt,1080,2,SZ2); im=im*(1-w[...,3:4])+w[...,:3]; zz=_g('z2',lambda:z); img=S_par(im,zz,C0,C1,tt)
+    C0=Q.cam_l2(1.15); u=(t-35.8)/7.9; C1=Q.cam_l2(1.); C1.c=np.array([lerp(-7.57,-7.34,u),lerp(-41.47,-41.0,u),1.62+.02*u]); C1=cam2(C1,shake(t,2.2)); im=X('l2',SZ2)[...,:3]; z=prof('l2_z',SZ2,42.); tt=min(max(t,36.),43.5); w=entre('l2w',tt,1080,2,SZ2); im=im*(1-w[...,3:4])+w[...,:3]; zz=_g('z2',lambda:z); zd=G.zcru('l2_z',SZ2); fz=int(np.clip(1080+2*round((tt*30-1080)/2),1080,1306)); wz=X(f'l2wz_{fz:04d}',SZ2)[...,0]; zd=np.where((wz>.1)&(wz<9e4),wz,zd); img,zd=S_par(im,zz,C0,C1,tt,zd); foc=1/lerp(1/42.,1/5.1,ease(36.35,37.15,t)*(1-ease(41.3,42.3,t))); img=aplica(img,coc(zd,foc,38.))
     return img,dict(expo=1.60,con=.10,sat=1.06)
-def S_par(im,z,C0,C1,t):
+def S_par(im,z,C0,C1,t,zs=None):
     """Paralaje con los astronautas como planos a su distancia."""
     z=z.copy()
     for x,y in((-5.75,-36.7),Q.camina2(t)[:2]): p,q=C0.pr((x,y,-.1)),C0.pr((x,y,2.1)); r=(p[1]-q[1])*.30; x0,x1,y0,y1=int(max(0,p[0]-r)),int(min(C0.W,p[0]+r)),int(max(0,q[1]-r*.35)),int(min(C0.H,p[1])); z[y0:y1,x0:x1]=np.minimum(z[y0:y1,x0:x1],p[2])
-    return paralaje(im,np.exp(cv2.GaussianBlur(np.log(z),(0,0),9.)),C0,C1)
+    return paralaje(im,np.exp(cv2.GaussianBlur(np.log(z),(0,0),9.)),C0,C1,zs=zs)
 # ------------------------------------------------ cierre con la Tierra
 SZ3=(round(W*1.1),round(H*1.1))
 def sS12(t):
-    C0=Q.cam_l3(1.1); u=(t-43.2)/6.8; k=lerp(.925,.99,u*(2-u)); s_=shake(t,1.3); c=(C0.cx+lerp(10,-6,u),C0.cy+lerp(-20,14,u)); M=np.float32([[k,0,540-c[0]*k+s_[0]],[0,k,960-c[1]*k+s_[1]]]); M[1,2]=float(np.clip(M[1,2],H-k*SZ3[1]+2,-2)); C=C0.crop(-M[0,2]/k,-M[1,2]/k,W,H,k); d=C0.f*C0.F+C0.r*(330-C0.cx)-C0.u*(690-C0.cy); C.sol=nrm(Q.SUN_L*[1,1,1]+.15*C0.u); img=np.zeros((H,W,3),np.float32)+np.float32((.0006,.0006,.0009)); img=tierra_foto(img,C,d,232*k,-74,1.35); el=warp(X('l3',SZ3),M); return over(img,el),dict(expo=1.60,con=.10,sat=1.08,streak=.1)
+    C0=Q.cam_l3(1.1); u=(t-43.2)/6.8; k=lerp(.925,.99,u*(2-u)); s_=shake(t,1.3); c=(C0.cx+lerp(10,-6,u),C0.cy+lerp(-20,14,u)); M=np.float32([[k,0,540-c[0]*k+s_[0]],[0,k,960-c[1]*k+s_[1]]]); M[1,2]=float(np.clip(M[1,2],H-k*SZ3[1]+2,-2)); C=C0.crop(-M[0,2]/k,-M[1,2]/k,W,H,k); d=C0.f*C0.F+C0.r*(330-C0.cx)-C0.u*(690-C0.cy); C.sol=nrm(Q.SUN_L*[1,1,1]+.15*C0.u); img=np.zeros((H,W,3),np.float32)+np.float32((.0006,.0006,.0009)); img=tierra_foto(img,C,d,232*k,-74,1.35); el=warp(_g('l3d',lambda:(lambda a,c:np.dstack([aplica(a[...,:3],c),aplica(np.repeat(a[...,3:],3,2),c)[...,:1]]))(X('l3',SZ3),coc(G.zcru('l3_z',SZ3),560.,600.))),M); return over(img,el),dict(expo=1.60,con=.10,sat=1.08,streak=.1)
 G.SC2+=[(28.2,31.5,sS9),(31.5,36.,sS10),(36.,43.5,sS11),(43.5,50.01,sS12)]; G.DIS+=[(31.5,.20),(36.,.22),(43.5,.30)]

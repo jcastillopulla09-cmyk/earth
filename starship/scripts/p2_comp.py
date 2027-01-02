@@ -1,5 +1,5 @@
 """Parte 2: compositor lineal. Uso: p2_comp.py cuadro t... | tramo a b"""
-import sys,os; sys.path.insert(0,'scripts'); import comp as A; from comp import *; import p2_plan as Q; from p2_plan import *
+import sys,os; sys.path.insert(0,'scripts'); import comp as A; from comp import *; import p2_plan as Q; from p2_plan import *; from foco import disco,coc,aplica
 D2=f"{R0}/cache/{'p2q' if os.environ.get('PQ') else 'p2'}/"; _k=OrderedDict()
 def X(n,sz=None,keep=14):
     if n in _k: _k.move_to_end(n); return _k[n]
@@ -27,11 +27,11 @@ def cam2(C,s_):
     c=object.__new__(Cam); c.__dict__.update(C.__dict__); c.cx=C.cx+s_[0]; c.cy=C.cy+s_[1]; return c
 def aen(im,M,border=cv2.BORDER_CONSTANT): return cv2.warpAffine(im,np.float32(M),(W,H),flags=cv2.INTER_LINEAR if M[0][0]<1.1 else cv2.INTER_CUBIC,borderMode=border)
 # ------------------------------------------------ paralaje por profundidad
-def paralaje(im,z,C0,C1,it=5):
+def paralaje(im,z,C0,C1,it=5,zs=None):
     """Lleva la placa im (camara C0, profundidad z) a la camara C1 por punto fijo."""
     Y,X_=np.mgrid[0:C1.H:2,0:C1.W:2].astype(np.float32); d=((X_-C1.cx)/C1.F)[...,None]*np.float32(C1.r)-((Y-C1.cy)/C1.F)[...,None]*np.float32(C1.u)+np.float32(C1.f); o=np.float32(C1.c-C0.c); r_,u_,f_=(np.float32(v) for v in(C0.r,C0.u,C0.f)); dr,du,df=d@r_,d@u_,d@f_; s0=np.full(X_.shape,60.,np.float32)
     for _ in range(it): x=C0.cx+C0.F*((o@r_)+dr*s0)/((o@f_)+df*s0); y=C0.cy-C0.F*((o@u_)+du*s0)/((o@f_)+df*s0); zz=cv2.remap(z,np.float32(x),np.float32(y),cv2.INTER_NEAREST,borderMode=cv2.BORDER_REPLICATE); s0=np.maximum((zz-o@f_)/df,.3)
-    x=C0.cx+C0.F*((o@r_)+dr*s0)/((o@f_)+df*s0); y=C0.cy-C0.F*((o@u_)+du*s0)/((o@f_)+df*s0); g=lambda v:cv2.resize(np.float32(v),(C1.W,C1.H),interpolation=cv2.INTER_LINEAR); return cv2.remap(im,g(x),g(y),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+    x=C0.cx+C0.F*((o@r_)+dr*s0)/((o@f_)+df*s0); y=C0.cy-C0.F*((o@u_)+du*s0)/((o@f_)+df*s0); g=lambda v:cv2.resize(np.float32(v),(C1.W,C1.H),interpolation=cv2.INTER_LINEAR); x,y=g(x),g(y); o_=cv2.remap(im,x,y,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); return o_ if zs is None else (o_,cv2.remap(np.float32(zs),x,y,cv2.INTER_NEAREST,borderMode=cv2.BORDER_REPLICATE))
 def prof(n,sz,cielo=None):
     """Mapa de profundidad suavizado; cielo: profundidad asignada al negro (evita desgarros junto a la nave)."""
     k='pf'+n
@@ -58,10 +58,15 @@ def sS1(t):
     try: img,M,p=tower_scene(T,False)
     finally: A.view=o
     k=1-ease(0,.5,t); return blur(img,3.2*k),dict(expo=lerp(1.0,.90,ease(0,.5,t)),con=.20,sat=1.15)
+def zcru(n,sz,cielo=3e4):
+    """Profundidad sin suavizar, para el desenfoque."""
+    k='zc'+n
+    if k not in _k: z=X(n,sz)[...,0].copy(); z[(z<=0)|(z>9e4)]=cielo; _k[k]=z
+    return _k[k]
 def sS2(t):
     C0=cam_l1(1.15); u=(t-2.1)/2.8; C1=cam_l1(1.); C1.c=np.array([lerp(-.10,.10,u),lerp(-63.1,-62.45,u),1.55+.02*u]); s_=shake(t,1.6); C1=cam2(C1,s_); im=X('l1',SZ1)[...,:3]; z=prof('l1_z',SZ1,60.); f=int(np.clip(2*round((t-2.1)*15),0,74))
-    w=X(f'l1w_{f:04d}',SZ1); im=im*(1-w[...,3:4])+w[...,:3] if w[...,3].max()>0 else im; img=paralaje(im,z,C0,C1)
-    img=tierra_foto(img,C1,[.34,1.,.60],36,-76,1.5); q=np.array([-.95,-57.3,1.1]); a,b=C0.pr(q),C1.pr(q); k=b[2] and (C1.F/b[2])/(C0.F/a[2]); el=aen(X('l1_a',SZ1),[[k,0,b[0]-k*a[0]],[0,k,b[1]-k*a[1]+.8*math.sin(t*2.1)]]); return over(img,el),dict(expo=1.75,con=.10,sat=1.06)
+    w=X(f'l1w_{f:04d}',SZ1); im=im*(1-w[...,3:4])+w[...,:3] if w[...,3].max()>0 else im; img,zz=paralaje(im,z,C0,C1,zs=zcru('l1_z',SZ1))
+    img=tierra_foto(img,C1,[.34,1.,.60],36,-76,1.5); foc=1/lerp(1/62.,1/5.75,ease(2.75,3.65,t)); img=aplica(img,coc(zz,foc,40.)); q=np.array([-.95,-57.3,1.1]); a,b=C0.pr(q),C1.pr(q); k=b[2] and (C1.F/b[2])/(C0.F/a[2]); el=aen(X('l1_a',SZ1),[[k,0,b[0]-k*a[0]],[0,k,b[1]-k*a[1]+.8*math.sin(t*2.1)]]); el=disco(np.ascontiguousarray(el),abs(40.*(1/foc-1/5.75))); return over(img,el),dict(expo=1.75,con=.10,sat=1.06)
 def sS3(t): return np.zeros((H,W,3),np.float32),{}
 SC2=[(0,2.35,sS1),(2.35,4.7,sS2)]
 def lin(t):

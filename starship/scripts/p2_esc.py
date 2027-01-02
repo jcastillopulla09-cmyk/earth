@@ -40,6 +40,7 @@ def sS3(t):
     wind=Q.LD*-3.2+np.array([0,0,-.6]); P=[]
     for i,(zz,sd,n) in enumerate(((14+52,1,26),(14+70.5,2,30),(14+27,3,18),(14+98,4,20))): P+=fuente(C1,np.array([0,0,zz])-Q.LD*4.5-Q.FD*1.5,t,n,4.2,wind*(1+.25*i),.8,7.,.34,(1.25,.86,.62),sd,.55,(0,0,-.5))
     P+=fuente(C1,np.array([0,0,11.])+Q.LD*3,t,26,5.,Q.LD*2.4+np.array([0,0,.5]),2.,10.,.26,(.95,.70,.54),9,.8); img=bocanadas(img,P); img=sol_glow(img,s_,1.)
+    zz=_g('fl_zd',lambda:np.minimum(suelo_z(Q.cam_fl1(.5)),3e4)); img=aplica(img,np.minimum(coc(zz,600.,5200.),.3))
     return img,dict(expo=.86,con=.26,sat=1.18)
 _gc={}
 def suelo_z(C):
@@ -65,11 +66,12 @@ def sS4(t):
     ag=w_('lg_agua')[...,0]; dif=np.clip(img-pl,-1.,14.); dep=np.clip((Y-yh)/380,.02,1.3); rn=_g('olas',lambda:[cv2.GaussianBlur(np.random.default_rng(i).normal(0,1,(700,700)).astype(np.float32),(0,0),3)*10 for i in(1,2)]); o=lambda n,sx,sy,v:cv2.remap(n,np.float32((X_/(sx*(dep+.15)*8))%698),np.float32((np.log(dep+.05)*sy+v*t)%698),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP); w1,w2=o(rn[0],1.2,95,8.),o(rn[1],.7,150,-12.)
     ya=2*yh-Y+(w1*.9+w2*.6)*(2+10*dep); xa=X_+(w1*.5+w2*.35)*(1.0+2.6*dep); d2=cv2.GaussianBlur(np.concatenate([img,pl],-1),(0,0),1.,sigmaY=8) if 0 else np.concatenate([cv2.GaussianBlur(q_,(0,0),1.,sigmaY=8) for q_ in(img,pl)],-1); rf=cv2.merge([cv2.remap(d2[...,i_],np.float32(xa),np.float32(np.clip(ya,0,H-1)),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE) for i_ in range(6)]); m=np.clip(ag,0,1)*np.clip((Y-yh)/6,0,1); pl3=pl.copy(); am=(.5+4.5*dep)*m; aw=cv2.remap(pl3,np.float32(X_+(w1*.5+w2*.25)*am*.5),np.float32(Y+(w1*.8+w2*.5)*am),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
     ri,rp=rf[...,:3],np.maximum(rf[...,3:],.02); ag_=aw*np.clip(ri/rp,.06,1.7)+.72*np.clip(ri-1.7*rp,0,14); img=img*(1-m[...,None])+ag_*m[...,None]; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),14); img=shimmer(img,t,1.7,cv2.resize(np.clip(g*2,0,1),(W,H))); img=shimmer(img,t,.5,sc=1.7); img=img*(1+.10*on*(.6+.4*math.sin(t*47)*math.sin(t*31)))
+    zr=C.F*8.5/np.maximum(Y-yh,1.); img=aplica(img,np.minimum(coc(zr,2400.,2900.),0))                      # los juncos cercanos salen de foco
     return img,dict(expo=.95,con=.24,sat=1.16,streak=.12)
 # ------------------------------------------------ orbita
 U6=-Q.DN_S
 ANC=dict(s6=(540.,842.,-15.2,18.4,1.00,2150.),s7=(560.,830.,-4.,20.8,1.05,1900.),s8=(540.,930.,-16.,25.,.98,2450.))      # limbo en pantalla: x, y, inclinacion, t de referencia, escala, columna de la foto
-def fondo(C,t,esc='s6',k=1.,bok=4.):
+def fondo(C,t,esc='s6',k=1.,bok=2.2):
     """Tierra real (foto ISS040-E-088891, NASA, reflejada) solidaria con la orientacion de la camara y con avance orbital."""
     def carga():
         a=cv2.cvtColor(cv2.imread(f'{R0}/cache/tierra/iss040e088891.jpg')[:,::-1],cv2.COLOR_BGR2RGB).astype(np.float32)/255; l=np.clip(a-.006,0,1)**2.25; l=l*1.30/(1.10-l*.62); g=l.mean(2); y=np.argmax(cv2.GaussianBlur(g,(0,0),3)>.030,axis=0); return l,np.polyfit(np.arange(0,4256,8),y[::8],4)
@@ -93,7 +95,7 @@ def punto2(t,p):
     """Punto p (local de la segunda nave) en el mundo."""
     q=Q.nave2(t); Rx=R4(q['rx'],'X')[:3,:3]; Ry=R4(q['ry'],'Y')[:3,:3]; v=np.array([-p[0],-p[1],p[2]-25.]); return Rx@Ry@v+np.array([q['x'],q['y'],q['z']+25])
 def sS6(t):
-    s_=shake(t,1.6); C=cam2(Q.cam_s6(t),s_); img=fondo(C,t,'s6'); el=aen(entre('s6',t,477,3,(W,H)),[[1,0,s_[0]],[0,1,s_[1]]]); el[...,:3]*=1.35; img=over(img,el); dd=lambda x,y=0,z=0:np.array([x,y,z],float)
+    s_=shake(t,1.6); C=cam2(Q.cam_s6(t),s_); img=fondo(C,t,'s6'); el=aen(entre('s6',t,477,2,(W,H)),[[1,0,s_[0]],[0,1,s_[1]]]); el[...,:3]*=1.35; img=over(img,el); dd=lambda x,y=0,z=0:np.array([x,y,z],float)
     img=rcs(img,C,t,[(16.45,punto2(16.45,(-2,-4.2,44)),dd(-.4,-1,.1)),(17.15,punto2(17.15,(-3,-3.6,6)),dd(.5,-1,0)),(17.9,(2.5,-4,44),dd(.7,-.8,.3)),(18.55,punto2(18.55,(-3,-3.6,40)),dd(.9,-.5,0)),(19.0,punto2(19.,(-3,-3.6,8)),dd(.9,-.5,-.2))]); return img,dict(expo=1.04,con=.10,streak=.2)
 def sS7(t):
     s_=shake(t,2.2)+(vib(t,3.2*math.exp(-(t-Q.T_CON)*7)) if t>Q.T_CON else 0); C=cam2(Q.cam_s7(t),s_); img=fondo(C,t,'s7',1.,13.); el=aen(entre('s7',t,579,2,(W,H)),[[1,0,s_[0]],[0,1,s_[1]]]); e=t-Q.T_CON; P=[]; g=Q.hueco(t)
@@ -123,7 +125,7 @@ def tanque(img,C,t):
             u=((i/9+t*.55)%1.); x=-(Q.DJ+.2)+2.2+(Q.DJ-4.2)*u; p=C.pr((x,-.4,z)); r_=max(1.2,.19*C.F/p[2]/2); cv2.circle(cap,(int(p[0]*4),int(p[1]*4)),int(r_*8),tuple(float(v)*min(1,6*u,6*(1-u)) for v in c),-1,cv2.LINE_AA,3)
     cap=cv2.GaussianBlur(cap,(0,0),1.2)+.8*cv2.GaussianBlur(cap,(0,0),6); u_=lambda v:cv2.resize(v,(W,H),interpolation=cv2.INTER_LINEAR); return img*(1-u_(al)*k)[...,None]+u_(col)*k*.95+u_(cap)*fl*k
 def sS8(t):
-    s_=shake(t,1.5); C=cam2(Q.cam_s8(t),s_); img=fondo(C,t,'s8'); el=aen(entre('s8',t,657,4,(W,H)),[[1,0,s_[0]],[0,1,s_[1]]]); el[...,:3]*=1.35; img=over(img,el); P=[]
+    s_=shake(t,1.5); C=cam2(Q.cam_s8(t),s_); img=fondo(C,t,'s8'); el=aen(entre('s8',t,657,3,(W,H)),[[1,0,s_[0]],[0,1,s_[1]]]); el[...,:3]*=1.35; img=over(img,el); P=[]
     for i,x in enumerate((0.,-Q.DJ)): P+=fuente(C,(x,-1.,-1.5),t,16,1.1,(0,0,-16.),.5,4.,.16,(.9,1.0,1.2),60+i,1.3)      # empuje minimo que asienta el propelente
     return tanque(bocanadas(img,P),C,t),dict(expo=1.04,con=.10,streak=.2)
 G.SC2[:]=[(0,2.35,G.sS1),(2.35,4.7,G.sS2),(4.7,9.75,sS3),(9.75,11.75,sS3b),(11.75,16.1,sS4),(16.1,19.5,sS6),(19.5,22.1,sS7),(22.1,28.2,sS8)]; G.DIS[:]=[(2.35,.26),(9.75,.22),(11.75,.34),(16.1,.20),(28.2,.25)]

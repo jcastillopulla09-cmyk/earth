@@ -57,6 +57,9 @@ def show(vis,hold=(),shadow=()):
     for o in O:
         if o.type!='MESH' or 'prototipos' in [q.name for q in o.users_collection]: continue
         o.hide_render=not(o.name in v or o.name in h or o.name in k) or o.name=='carro_cil_viejo'; o.is_holdout=o.name in h; o.visible_camera=o.name not in k or o.name in h
+def borde(C,pts,pad=10):
+    W,H=C.W,C.H; q=C.pr(pts); x0,x1=q[:,0].min()-pad,q[:,0].max()+pad; y0,y1=q[:,1].min()-pad,q[:,1].max()+pad; cl=lambda v:float(min(1,max(0,v)))
+    s.render.use_border=True; s.render.use_crop_to_border=False; s.render.border_min_x,s.render.border_max_x=cl(x0/W),cl(x1/W); s.render.border_min_y,s.render.border_max_y=cl(1-y1/H),cl(1-y0/H)
 def rnd(nm,C,spp=24,alpha=True,pts=None,pad=10,thr=.02,bounces=5):
     f=OUT+nm+'.exr'
     if os.path.exists(f) and not FORCE: return
@@ -65,9 +68,7 @@ def rnd(nm,C,spp=24,alpha=True,pts=None,pad=10,thr=.02,bounces=5):
     cam(C); setup(s,W,H,spp); s.render.film_transparent=alpha; s.cycles.adaptive_threshold=thr; s.cycles.max_bounces=bounces; s.render.use_persistent_data=True; s.render.filter_size=1.3
     i=s.render.image_settings; i.file_format='OPEN_EXR'; i.color_mode='RGBA'; i.color_depth='16'; i.exr_codec='ZIP'
     s.render.use_border=False
-    if pts is not None:
-        q=C.pr(pts); x0,x1=q[:,0].min()-pad,q[:,0].max()+pad; y0,y1=q[:,1].min()-pad,q[:,1].max()+pad; cl=lambda v:float(min(1,max(0,v)))
-        s.render.use_border=True; s.render.use_crop_to_border=False; s.render.border_min_x,s.render.border_max_x=cl(x0/W),cl(x1/W); s.render.border_min_y,s.render.border_max_y=cl(1-y1/H),cl(1-y0/H)
+    if pts is not None: borde(C,pts,pad)
     t=time.time(); s.render.filepath=f+'.tmp.exr'; bpy.ops.render.render(write_still=True); os.replace(f+'.tmp.exr',f); print('EL',nm,round(time.time()-t,1),flush=True)
 def box(o,R,z0,z1): 
     bpy.context.view_layer.update(); return np.array([list(o.matrix_world@Vector((x,y,z))) for x in(-R,R) for y in(-R,R) for z in(z0,z1)])

@@ -11,9 +11,9 @@ def mats(M):
     pol=n.m('MULTIPLY',n.ss(z,9,0),n.ss(n.noise(p,.9,6,.66),.30,.72)); c=n.mix(n.m('MULTIPLY',pol,.75),c,(.25,.24,.23))     # polvo lunar abajo
     principled(n,out,Base_Color=c,Roughness=n.m('ADD',.42,n.m('MULTIPLY',n.m('SUBTRACT',g,.5),.25)),Normal=n.bump(n.m('ADD',n.m('MULTIPLY',w,-1),n.m('MULTIPLY',g,.5)),.006)); M['blanco']=m
     m,n,out=material('solar_hls'); p=n.obj(); x,y,z=n.sep(p); s=n.m('MULTIPLY',n.m('ARCTAN2',y,x),R); f=lambda v,k,w_:n.m('LESS_THAN',n.m('ABSOLUTE',n.m('SUBTRACT',n.m('FRACT',n.m('DIVIDE',v,k)),.5)),.5-w_)
-    q=n.m('MULTIPLY',f(s,.32,.030),f(z,.32,.030)); big=n.m('MULTIPLY',f(s,2.356,.012),f(z,2.0,.014)); c=n.mix(n.m('MULTIPLY',q,big),(.060,.062,.068),(.006,.008,.018)); principled(n,out,Base_Color=c,Roughness=.20,Coat_Weight=.7,Coat_Roughness=.05,Normal=n.bump(q,.003)); M['solar']=m
+    q=n.m('MULTIPLY',f(s,.32,.030),f(z,.32,.030)); big=n.m('MULTIPLY',f(s,2.356,.012),f(z,2.0,.014)); c=n.mix(n.m('MULTIPLY',q,big),(.050,.051,.055),(.0045,.0052,.0095)); principled(n,out,Base_Color=c,Roughness=.20,Coat_Weight=.7,Coat_Roughness=.05,Normal=n.bump(q,.003)); M['solar']=m
     m,n,out=material('luz_hls'); n.set(out.inputs[0],n.new('ShaderNodeEmission',{0:(1,.90,.74),1:26.})); M['luz']=m
-    m,n,out=material('ventana_hls'); b_=principled(n,out,Base_Color=(.012,.014,.018),Roughness=.05,Coat_Weight=1.); oi=n.new('ShaderNodeObjectInfo'); n.set(b_.inputs['Emission Color'],(1.,.80,.56)); n.set(b_.inputs['Emission Strength'],n.m('ADD',.9,n.m('MULTIPLY',n.noise(n.obj(),.9,2,.5),1.1))); M['vent']=m
+    m,n,out=material('ventana_hls'); b_=principled(n,out,Base_Color=(.012,.014,.018),Roughness=.05,Coat_Weight=1.); oi=n.new('ShaderNodeObjectInfo'); n.set(b_.inputs['Emission Color'],(1.,.80,.56)); n.set(b_.inputs['Emission Strength'],n.m('ADD',.24,n.m('MULTIPLY',n.ss(n.noise(n.obj(),.8,2,.5),.34,.66),.40))); M['vent']=m
     M['oro']=simple('mli',(.50,.33,.11),.32,1.,.02,26,.2)
 def build(M,c,az_el=-math.pi/2,jaula=None,orbita=False):
     """az_el: lado del ascensor. jaula: altura del piso de la jaula sobre el suelo."""

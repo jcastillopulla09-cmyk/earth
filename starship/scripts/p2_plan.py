@@ -5,7 +5,7 @@ W,H=1080,1920; lerp=lambda a,b,t:a+(b-a)*t; ease=lambda a,b,x:float(ss(a,b,x))
 CUT=dict(S1=0.,S2=2.35,S3=4.7,S3b=9.75,S4=11.75,S6=16.1,S7=19.5,S8=22.1,S9=28.2,S10=31.5,S11=36.0,S12=43.5,FIN=50.)
 VO={'A':.30,'B':4.95,'C':16.95,'D':28.55,'E':35.75,'F':44.5}
 # ------------------------------------------------ Luna: nave en el origen, vista hacia +Y
-SUN_L=nrm([-.90,-.30,.215]); ZH=2.9
+SUN_L=nrm([-.93,-.14,.185]); ZH=2.9
 CL1=(0,-63,1.55)
 def cam_l1(k=1.): return Cam(CL1,(-.0,0,1.55),26,round(W*k),round(H*k),sy=120*k)
 # aterrizaje: camara lejos, teleobjetivo; la nave baja hasta posarse en T_TD
