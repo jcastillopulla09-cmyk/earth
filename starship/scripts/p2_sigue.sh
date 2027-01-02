@@ -1,0 +1,3 @@
+#!/bin/bash
+# Espera a que termine la cola $1 y lanza otra. Uso: [SALIDA=dir] p2_sigue.sh cola_previa nombre trabajos...
+cd "$(dirname "$0")/.."; P=$1; shift; while pgrep -f "p2_cola.sh $P " >/dev/null; do sleep 15; done; exec scripts/p2_cola.sh "$@"

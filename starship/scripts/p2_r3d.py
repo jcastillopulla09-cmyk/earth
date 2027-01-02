@@ -97,12 +97,18 @@ def orb(nm,cam,a,b,st,sc,spp,thr=.02):
 def j_s6(): orb('s6',Q.cam_s6,15.9,19.7,2,1.,34)
 def j_s7(): orb('s7',lambda t:con_dof(Q.cam_s7(t),(-5.55,-.9,11.9),.085),19.3,22.3,2,1.,24,.03)
 def j_s8(): orb('s8',Q.cam_s8,21.9,28.7,3,1.,32)
+def pbr_sitio():
+    """Capas escaneadas sobre la plataforma, la torre y el cohete."""
+    A=pbr.aplicar; A('hormigon','piso',7.3,.75,.5,.010,'pos',23.,900.); A('asfalto','piso',5.1,.55,.4,.008,'pos',17.,900.); A('pintura_blanca','manchas',6.3,.55,.8,.002,'pos',19.); A('pintura_blanca','chapa',9.,.35,.4,.004,'pos')
+    for m_ in('torre_pintura','galvanizado','torre_oscuro','acero_oxido','tuberia_inox'): A(m_,'manchas',2.7,.65,.8,.002,'pos',7.1)
+    A('torre_pintura','chapa',4.1,.40,.4,.004,'pos')
+    for m_ in('acero_booster','acero_ship','acero_piezas'): A(m_,'manchas',5.3,.45,.6,.001,'obj',13.)
 def j_florida():
-    import florida as FL; FL.preparar(c,qk); pr=FL.mata_protos(c); FL.vegeta(c,pr,6000 if qk else 26000,np.random.default_rng(9),-400,575,lambda u:30+(u+640)*.235); FL.luz(R,az=10.5); X.pose_arms(ZP+118,34); b.location.z=ZP; sh.location.z=ZP+72.3; vehicle.set_wear(b,frost=.45); vehicle.set_wear(sh,frost=.35); C=Q.cam_fl(-.02,1.14); T1=R.TOR()+R.CAR()+R.ARMS()+R.KB()+R.KS(); T2=[o for o in TODO() if o.name.startswith('antA_')]; T3=[o for o in TODO() if o.name.startswith('antB_')]; al=T1+T2+T3; rs=[o for o in TODO() if o not in al]; R.show(rs,(),al); R.rnd('fl',C,40,False,bounces=4)
+    import florida as FL; FL.preparar(c,qk); pr=FL.mata_protos(c); FL.vegeta(c,pr,6000 if qk else 26000,np.random.default_rng(9),-400,575,lambda u:30+(u+640)*.235); FL.luz(R,az=10.5); X.pose_arms(ZP+118,34); b.location.z=ZP; sh.location.z=ZP+72.3; vehicle.set_wear(b,frost=.45); vehicle.set_wear(sh,frost=.35); C=Q.cam_fl(-.02,1.14); T1=R.TOR()+R.CAR()+R.ARMS()+R.KB()+R.KS(); T2=[o for o in TODO() if o.name.startswith('antA_')]; T3=[o for o in TODO() if o.name.startswith('antB_')]; al=T1+T2+T3; rs=[o for o in TODO() if o not in al]; pbr_sitio(); R.show(rs,(),al); R.rnd('fl',C,40,False,bounces=4)
     bx=lambda u,v,r_,z:np.array([FL.W3(u+a,v+b_,zz) for a in(-r_,r_) for b_ in(-r_,r_) for zz in(-2,z)])
     for nm,V_,pt,sp in(('fl_t1',T1,bx(0,-3,32,166),40),('fl_t2',T2,bx(196,-84,40,113),28),('fl_t3',T3,bx(118,57,16,90),28)): R.show(V_,rs,[o for o in al if o not in V_]); R.rnd(nm,C,sp,True,pt,bounces=4)
 def j_laguna():
-    import florida as FL; rg=np.random.default_rng(14); FL.preparar(c,qk); pr=FL.mata_protos(c); FL.vegeta(c,pr,1500 if qk else 7000,rg,-440,300,lambda u:210+0*u); FL.laguna(c,pr,rg,qk); FL.luz(R,el=2.6,az=15.,haz=13000.,e=6.,hc=(.50,.29,.215),st=.060); X.pose_arms(ZP+118,34); b.location.z=ZP; sh.location.z=ZP+72.3; vehicle.set_wear(b,frost=.4); vehicle.set_wear(sh,frost=.3); C=Q.cam_lg(1.12); coh=R.KB()+R.KS(); T=R.TOR()+R.CAR()+R.ARMS(); rs=[o for o in TODO() if o not in coh]; R.show(rs); R.rnd('lg',C,40,False,bounces=4); R.show(T); R.rnd('lg_tor',C,28,True,np.array([(x,y,z) for x in(-34,16) for y in(-20,20) for z in(-3,166)])); R.show(coh,(),T); R.rnd('lg_coh',C,32,True,R.box(b,9,-1,125))
+    import florida as FL; rg=np.random.default_rng(14); FL.preparar(c,qk); pr=FL.mata_protos(c); FL.vegeta(c,pr,1500 if qk else 7000,rg,-440,300,lambda u:210+0*u); FL.laguna(c,pr,rg,qk); FL.luz(R,el=2.6,az=15.,haz=13000.,e=6.,hc=(.50,.29,.215),st=.060); X.pose_arms(ZP+118,34); b.location.z=ZP; sh.location.z=ZP+72.3; vehicle.set_wear(b,frost=.4); vehicle.set_wear(sh,frost=.3); C=Q.cam_lg(1.12); coh=R.KB()+R.KS(); T=R.TOR()+R.CAR()+R.ARMS(); rs=[o for o in TODO() if o not in coh]; pbr_sitio(); R.show(rs); R.rnd('lg',C,40,False,bounces=4); R.show(T); R.rnd('lg_tor',C,28,True,np.array([(x,y,z) for x in(-34,16) for y in(-20,20) for z in(-3,166)])); R.show(coh,(),T); R.rnd('lg_coh',C,32,True,R.box(b,9,-1,125))
     m,n,o=material('negro_e'); n.set(o.inputs[0],n.new('ShaderNodeEmission',{0:(0,0,0,1),1:1.})); w,n,o=material('blanco_e'); n.set(o.inputs[0],n.new('ShaderNodeEmission',{0:(1,1,1,1),1:1.}))
     for q in rs:
         for sl in q.material_slots: sl.material=w if q.name.startswith('agua_lag') else m

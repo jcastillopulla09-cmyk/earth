@@ -74,8 +74,11 @@ def lin(t):
         if a-1e-6<=t<b-1e-6: return f(t)
     return np.zeros((H,W,3),np.float32),{}
 DIS=[(2.35,.16)]                                        # fundidos cortos centrados en el corte
+def halacion(img,k=.055):
+    """Halo rojizo de la pelicula alrededor de las luces fuertes y leve difusion de la optica."""
+    s=cv2.resize(np.clip(img-.9,0,6),(W//3,H//3),interpolation=cv2.INTER_AREA).mean(2); h=.65*cv2.GaussianBlur(s,(0,0),3.2)+.35*cv2.GaussianBlur(s,(0,0),9.); h=cv2.resize(h,(W,H),interpolation=cv2.INTER_LINEAR); return img+h[...,None]*np.float32((1.,.30,.09))*k
 def revela(t,img,o):
-    img=np.nan_to_num(np.maximum(img,0)); img=sat(img,o.get('sat',1.13)); img=contraste(img,o['con']) if o.get('con') else img; img=glare(img,k=.045,th=1.9,streak=o.get('streak',.05)); return lens(img,.0007,.20)*o.get('expo',1.)
+    img=np.nan_to_num(np.maximum(img,0)); img=sat(img,o.get('sat',1.13)); img=contraste(img,o['con']) if o.get('con') else img; img=halacion(glare(img,k=.045,th=1.9,streak=o.get('streak',.05))); return lens(img,.0007,.20)*o.get('expo',1.)
 def cuadro(t,txt=True):
     img,o=lin(t); I=revela(t,img,o)
     for c,d in DIS:
