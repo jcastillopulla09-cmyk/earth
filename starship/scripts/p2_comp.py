@@ -38,9 +38,13 @@ def iguala(e,A0,B0,w):
     d=lambda a:a-cv2.GaussianBlur(a,(0,0),1.1); m=lambda a:float(np.sqrt((np.clip(d(a[...,:3]),-.5,.5)**2).mean())); h=d(e); g=np.clip((m(A0)*(1-w)+m(B0)*w)/max(m(e),1e-6)-1,0,.8)*.82; o=e+h*g; o[...,3]=np.clip(e[...,3],0,1); return np.maximum(o,0)
 def entre(pre,t,a0,st,sz):
     """Cuadro t del elemento pre renderizado cada st cuadros desde el cuadro a0."""
-    f=t*30; i=a0+st*int(math.floor((f-a0)/st+1e-6)); w=(f-i)/st; A0=X(f'{pre}_{i:04d}',sz)
+    f=t*30; i=a0+st*int(math.floor((f-a0)/st+1e-6)); hay=lambda q:os.path.exists(f'{D2}{pre}_{q:04d}.exr'); j=i+st
+    while not hay(i) and i>a0: i-=st
+    if f-i>.03:
+        while not hay(j) and j<i+6*st: j+=st                 # si falta el cuadro intermedio usa el siguiente disponible
+    w=(f-i)/(j-i); A0=X(f'{pre}_{i:04d}',sz)
     if w<.02 or os.environ.get('PQ'): return A0
-    B0=X(f'{pre}_{i+st:04d}',sz); k=f'fl_{pre}_{i}'
+    B0=X(f'{pre}_{j:04d}',sz); k=f'fl_{pre}_{i}_{j}'
     if k not in _k: _k[k]=(flujo(A0,B0),flujo(B0,A0))
     F0,F1=_k[k]; h_,w_=A0.shape[:2]; x,y=np.meshgrid(np.arange(w_,dtype=np.float32),np.arange(h_,dtype=np.float32)); rm=lambda im,fl,q:cv2.remap(im,x-fl[...,0]*q,y-fl[...,1]*q,cv2.INTER_LANCZOS4,borderMode=cv2.BORDER_CONSTANT); return iguala(np.maximum(rm(A0,F0,w)*(1-w)+rm(B0,F1,1-w)*w,0),A0,B0,w)
 def cam2(C,s_):

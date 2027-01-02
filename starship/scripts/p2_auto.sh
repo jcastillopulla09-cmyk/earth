@@ -1,7 +1,7 @@
 #!/bin/bash
 # Anota en cache/tramos.txt cada tramo cuando terminan los renders de los que depende.
 cd "$(dirname "$0")/.."; T=cache/tramos.txt
-s8() { grep -q "FIN s8" out/p2_orbita.log; }; s9() { grep -q "FIN luna9" out/p2_orbita.log; }; s7() { grep -q "FIN s7" out/p2_orbita.log; }
+s8() { grep -q "FIN s8" out/p2_orbita.log; }; s9() { grep -q "FIN luna9" out/p2_orbita.log; }; s7() { grep -q "FIN s7a" out/p2_orbita2.log; }
 l2() { grep -q "COLA LISTA" out/p2_lunaB.log; }; l3() { grep -q "FIN luna3" out/p2_lunaC.log; }; l0() { grep -q "FIN luna0" out/p2_lunaD.log; }
 pon() { for i in "$@"; do grep -qx "$i" $T || echo "$i" >> $T; done; }
 while :; do n=0

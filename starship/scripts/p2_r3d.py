@@ -101,6 +101,7 @@ def orb(nm,cam,a,b,st,sc,spp,thr=.02):
     for f in fs: t=f/30; pon2(s2,t); R.show(K('HLS')+K('SHIP2')); R.rnd(f'{nm}_{f:04d}',cam(t).scaled(sc),spp,True,thr=thr)
 def j_s6(): os.environ['SIN_FOTO']='1'; orb('s6',Q.cam_s6,15.9,19.7,2,1.,34)
 def j_s7(): orb('s7',lambda t:con_dof(Q.cam_s7(t),(-5.55,-.9,11.9),.085),19.3,22.3,2,1.,24,.03)
+def j_s7a(): orb('s7',lambda t:con_dof(Q.cam_s7(t),(-5.55,-.9,11.9),.085),19.3,22.3,4,1.,24,.03)      # primero uno de cada 4; s7 rellena los intermedios
 def j_s8(): orb('s8',Q.cam_s8,21.9,28.7,3,1.,32)
 def pbr_sitio():
     """Capas escaneadas sobre la plataforma, la torre y el cohete."""
