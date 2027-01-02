@@ -24,7 +24,7 @@ def subtitulo(cv,t,k0):
             return
 def iz(cv,s,y,k,sz=52,col=B_,peso=b'Bold',tr=2): puttext(cv,text([(s,col)],sz,peso,tr),70,y,k,left=True)
 def punto(cv,x,y,r,c,k):
-    import cv2; m=np.zeros((60,60),np.float32); cv2.circle(m,(30*8,30*8),r*8,1.,-1,cv2.LINE_AA,3); m=(m*k)[...,None]; s=cv[y-30:y+30,x-30:x+30]; s[:]=s*(1-m)+np.float32(c)/255*m
+    import cv2; m=np.zeros((60,60),np.float32); cv2.circle(m,(30*8,30*8),r*8,1.,-1,cv2.LINE_AA,3); m=(m*k)[...,None]; s=cv[y-30:y+30,x-30:x+30]; s[:]=s*(1-m)+np.float32(c[::-1])/255*m      # el lienzo esta en BGR
 def poner(im,t,k0=1.):
     cv=im.astype(np.float32)/255
     k=fade(t,-.12,2.42,.14,.22)
@@ -39,8 +39,8 @@ def poner(im,t,k0=1.):
     if k>0: iz(cv,'VUELO 17',262,k,60); iz(cv,'FECHA POR CONFIRMAR',332,k,40,N_)
     k=fade(t,22.45,28.0,.3,.3)
     if k>0:
-        iz(cv,'TRASVASE EN ÓRBITA',262,k)
-        for y,s,c in((336,'OXÍGENO LÍQUIDO',(74,180,255)),(388,'METANO LÍQUIDO',N_)): punto(cv,86,y,11,c,k); puttext(cv,text([(s,B_)],34,b'Bold',2),116,y,k,left=True)
+        iz(cv,'RECARGA EN ÓRBITA',262,k)
+        for y,s,c in((336,'METANO LÍQUIDO',N_),(388,'OXÍGENO LÍQUIDO',(74,180,255))): punto(cv,86,y,11,c,k); puttext(cv,text([(s,B_)],34,b'Bold',2),116,y,k,left=True)
     k=fade(t,31.9,35.85)
     if k>0: iz(cv,'ASÍ SERÍA EL ALUNIZAJE',262,k)
     k=fade(t,37.3,43.2,.3,.3)

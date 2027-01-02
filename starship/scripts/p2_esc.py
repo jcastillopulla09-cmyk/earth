@@ -114,12 +114,12 @@ def tanque(img,C,t):
     if k<=0: return img
     Y,X_=np.mgrid[0:H:2,0:W:2].astype(np.float32); d=((X_-C.cx)/C.F)[...,None]*np.float32(C.r)-((Y-C.cy)/C.F)[...,None]*np.float32(C.u)+np.float32(C.f); R_=4.28; col=np.zeros((H//2,W//2,3),np.float32); al=np.zeros((H//2,W//2),np.float32); lv=Q.nivel(t)
     for n,x0 in((1,-(Q.DJ+Q.hueco(t))),(0,0.)):
-        o=np.float32(C.c-np.array([x0,0,0])); a=d[...,0]**2+d[...,1]**2; b=o[0]*d[...,0]+o[1]*d[...,1]; q=b*b-a*(o[0]**2+o[1]**2-R_*R_); hit=q>0; sq=np.sqrt(np.maximum(q,0)); t0,t1=(-b-sq)/a,(-b+sq)/a; z0,z1=o[2]+d[...,2]*t0,o[2]+d[...,2]*t1; gros=np.clip(2*sq/np.sqrt(a)/(2*R_),0,1)
-        for za,zb,c in((3.6,16.3,(.10,.62,1.25)),(17.5,27.3,(1.25,.50,.10))):
+        o=np.float32(C.c-np.array([x0,0,0])); a=d[...,0]**2+d[...,1]**2; b=o[0]*d[...,0]+o[1]*d[...,1]; q=b*b-a*(o[0]**2+o[1]**2-R_*R_); pe=np.sqrt(np.maximum(o[0]**2+o[1]**2-b*b/a,0)); hit=np.clip((R_-pe)*C.F/(2*np.maximum(-b/a,1.))-.4,0,1); sq=np.sqrt(np.maximum(q,0)); t0,t1=(-b-sq)/a,(-b+sq)/a; z0,z1=o[2]+d[...,2]*t0,o[2]+d[...,2]*t1; gros=np.clip(2*sq/np.sqrt(a)/(2*R_),0,1)
+        for za,zb,c in((3.6,16.3,(.16,.50,.92)),(17.5,27.3,(.95,.44,.13))):
             s_=lambda z,e:np.clip((z-e)*3.2+.5,0,1); ola=.10*np.sin(t*2.1+n*2)*np.clip(1-abs(lv[n]-.5),0,1); N=za+(zb-za)*lv[n]; xs=(o[0]+d[...,0]*(N-o[2])/np.where(abs(d[...,2])<1e-4,1e-4,d[...,2])); N=N+ola*np.sin(Y*.02+t*1.7)*.4
             dentro=hit*s_(z0,za)*(1-s_(z0,zb)); liq=dentro*(1-s_(z0,N)); tt=(N-o[2])/np.where(abs(d[...,2])<1e-4,1e-4,d[...,2]); px,py=o[0]+d[...,0]*tt,o[1]+d[...,1]*tt; sup=hit*np.clip((R_-np.hypot(px,py))*3,0,1)*(tt>0)*(1-liq); bor=np.exp(-((z0-N)/.16)**2)*dentro
-            marco=hit*(np.exp(-((z0-za)/.10)**2)+np.exp(-((z0-zb)/.10)**2)); fre=(1-gros)**2; cau=.80+.20*np.sin(z0*1.3+2.*np.sin(X_*.013+t*1.1)+t*.8)*np.sin(z0*.6-t*.5+X_*.011); A_=np.clip(liq*(.60+.28*fre)+dentro*.12*(1-liq)+sup*.42,0,.9)
-            E_=np.float32(c)*((liq*(.34+.75*fre+.18*gros)*cau)+dentro*(1-liq)*.03+sup*.62)[...,None]+np.float32((1.1,1.15,1.2))*(bor*.9+marco*.55+dentro*fre*.10)[...,None]; A_=np.maximum(A_,np.clip(bor*.6+marco*.4,0,1)); col=col*(1-A_)[...,None]+E_; al=al*(1-A_)+A_
+            marco=hit*(np.exp(-((z0-za)/.10)**2)+np.exp(-((z0-zb)/.10)**2)); fre=(1-gros)**2; cau=.80+.20*np.sin(z0*1.3+2.*np.sin(X_*.013+t*1.1)+t*.8)*np.sin(z0*.6-t*.5+X_*.011); A_=np.clip(liq*(.50+.34*fre)+dentro*.16*(1-liq)+sup*.34,0,.88)
+            E_=np.float32(c)*((liq*(.34+.75*fre+.18*gros)*cau)+dentro*(1-liq)*.03+sup*.62)[...,None]+np.float32((1.1,1.15,1.2))*(bor*.42+marco*.26+dentro*fre*.10)[...,None]; A_=np.maximum(A_,np.clip(bor*.35+marco*.25,0,1)*hit); col=col*(1-A_)[...,None]+E_; al=al*(1-A_)+A_
     # flujo por las placas de trasvase
     fl=ease(22.9,23.4,t)*(1-ease(27.3,27.8,t)); cap=np.zeros((H//2,W//2,3),np.float32)
     for z,c in((9.2,(.35,.95,1.6)),(13.6,(1.6,.80,.28))):
