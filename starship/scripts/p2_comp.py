@@ -42,7 +42,8 @@ def entre(pre,t,a0,st,sz):
     while not hay(i) and i>a0: i-=st
     if f-i>.03:
         while not hay(j) and j<i+6*st: j+=st                 # si falta el cuadro intermedio usa el siguiente disponible
-    w=(f-i)/(j-i); A0=X(f'{pre}_{i:04d}',sz)
+    w=(f-i)/(j-i) if hay(j) else 0.                          # pasado el ultimo cuadro se mantiene
+    A0=X(f'{pre}_{i:04d}',sz)
     if w<.02 or os.environ.get('PQ'): return A0
     B0=X(f'{pre}_{j:04d}',sz); k=f'fl_{pre}_{i}_{j}'
     if k not in _k: _k[k]=(flujo(A0,B0),flujo(B0,A0))
