@@ -64,14 +64,17 @@ def sS10(t):
     return img,dict(tono='luna',brillo=.085,expo=1.62,con=.10,sat=1.05,streak=.0)
 # ------------------------------------------------ caminata
 SZ2=(round(W*1.15),round(H*1.15))
+def sin_cinta(w,x0=685,x1=708,y0=1384,y1=1393):
+    """Quita una cinta del traje que quedo suelta junto al panel del pecho: interpola en vertical la franja de pocos pixeles que ocupa."""
+    w=w.copy(); k=(np.arange(y1-y0,dtype=np.float32)[:,None,None]+1)/(y1-y0+1); w[y0:y1,x0:x1]=w[y0-1:y0,x0:x1]*(1-k)+w[y1:y1+1,x0:x1]*k; return w
 def sS11(t):
-    C0=Q.cam_l2(1.15); u=(t-35.8)/7.9; C1=Q.cam_l2(1.); C1.c=np.array([lerp(-7.57,-7.34,u),lerp(-41.47,-41.0,u),1.62+.02*u]); C1=cam2(C1,shake(t,2.2)); im=X('l2',SZ2)[...,:3]; z=prof('l2_z',SZ2,42.); tt=min(max(t,36.),43.5); w=sum(entre('l2w',min(tt+q,43.5),1080,2,SZ2) for q in(0.,.006,.012))/3; im=im*(1-w[...,3:4])+w[...,:3]; zz=_g('z2',lambda:z); zd=G.zcru('l2_z',SZ2); fz=int(np.clip(1080+2*round((tt*30-1080)/2),1080,1306)); wz=X(f'l2wz_{fz:04d}',SZ2)[...,0]; zd=np.where((wz>.1)&(wz<9e4),wz,zd); img,zd=S_par(im,zz,C0,C1,tt,zd); foc=1/lerp(1/42.,1/5.1,ease(36.35,37.15,t)*(1-ease(41.3,42.3,t))); img=aplica(img,coc(zd,foc,15.))
+    C0=Q.cam_l2(1.15); u=(t-35.8)/7.9; C1=Q.cam_l2(1.); C1.c=np.array([lerp(-7.53,-7.44,u),lerp(-41.49,-41.31,u),1.62+.01*u]); C1.F=C1.F*lerp(1.,1.045,u); C1=cam2(C1,shake(t,2.2)); im=X('l2',SZ2)[...,:3]; z=prof('l2_z',SZ2,42.); tt=min(max(t,36.),43.5); w=sum(entre('l2w',min(tt+q,43.5),1080,2,SZ2) for q in(0.,.006,.012))/3; w=sin_cinta(w); im=im*(1-w[...,3:4])+w[...,:3]; zz=_g('z2',lambda:z); zd=G.zcru('l2_z',SZ2); fz=int(np.clip(1080+2*round((tt*30-1080)/2),1080,1306)); wz=X(f'l2wz_{fz:04d}',SZ2)[...,0]; zd=np.where((wz>.1)&(wz<9e4),wz,zd); img,zd=S_par(im,zz,C0,C1,tt,zd); foc=1/lerp(1/42.,1/5.1,ease(36.35,37.15,t)*(1-ease(41.3,42.3,t))); img=aplica(img,coc(zd,foc,15.))
     return img,dict(tono='luna',brillo=.085,expo=1.78,con=.10,sat=1.06)
 def S_par(im,z,C0,C1,t,zs=None):
     """Paralaje con los astronautas como planos a su distancia."""
     z=z.copy()
     for x,y in((-5.75,-36.7),Q.camina2(t)[:2]): p,q=C0.pr((x,y,-.1)),C0.pr((x,y,2.1)); r=(p[1]-q[1])*.30; x0,x1,y0,y1=int(max(0,p[0]-r)),int(min(C0.W,p[0]+r)),int(max(0,q[1]-r*.35)),int(min(C0.H,p[1])); z[y0:y1,x0:x1]=np.minimum(z[y0:y1,x0:x1],p[2])
-    return paralaje(im,np.exp(cv2.GaussianBlur(np.log(z),(0,0),9.)),C0,C1,zs=zs)
+    return paralaje(im,np.exp(cv2.GaussianBlur(np.log(z),(0,0),24.)),C0,C1,zs=zs)
 # ------------------------------------------------ cierre con la Tierra
 SZ3=(round(W*1.1),round(H*1.1))
 def sS12(t):
