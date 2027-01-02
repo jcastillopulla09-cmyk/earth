@@ -22,7 +22,7 @@ def j_vastro():
     j_vista(True)
 def j_vorb():
     """Prueba: tanquera de acero acoplada a la nave lunar blanca."""
-    s2,m2=dos_naves(); R.space(down=tuple(Q.DN_S),k=1.0,hz=.24); R.sun(Q.SUN_S,5.2)
+    s2,m2=dos_naves(); R.space(down=tuple(Q.DN_S),k=1.0,hz=.24); entorno_foto(); R.sun(Q.SUN_S,5.2)
     for nm,C,t in(('vo6',Q.cam_s6(18.4),18.4),('vo7',Q.cam_s7(20.9),20.96),('vo8',Q.cam_s8(25.),25.)): pon2(s2,t); R.show(K('HLS')+K('SHIP2')); R.rnd(nm,C,14,True,thr=.05)
 def j_vista(solo=False):
     """Prueba de modelos: nave lunar y astronauta en un fondo neutro."""
@@ -90,8 +90,13 @@ def pon2(s2,t): q=Q.nave2(t); s2.matrix_world=Matrix.Translation((q['x'],q['y'],
 def con_dof(C,p,ap):
     """Enfoca el punto p con un diafragma de ap metros."""
     C.dof=(float((np.asarray(p,float)-C.c)@C.f),ap); return C
+def entorno_foto(k=1.05):
+    """Reemplaza la Tierra generica de los reflejos por la foto real que se ve de fondo."""
+    f=os.path.abspath('cache/tierra/entorno.hdr')
+    if not os.path.exists(f) or os.environ.get('SIN_FOTO'): return
+    n=Nodes(s.world.node_tree); q=[v for v in s.world.node_tree.nodes if v.type=='BACKGROUND'][0]; e=n.new('ShaderNodeTexEnvironment',{0:n.new('ShaderNodeTexCoord').outputs['Generated']}); e.image=bpy.data.images.load(f); e.image.colorspace_settings.name='Linear Rec.709'; s.world.node_tree.links.new(e.outputs[0],q.inputs[0]); q.inputs[1].default_value=k
 def orb(nm,cam,a,b,st,sc,spp,thr=.02):
-    s2,m2=dos_naves(); R.space(down=tuple(Q.DN_S),k=1.0,hz=.24); R.sun(Q.SUN_S,5.2); fs=list(range(round(a*30),round(b*30)+1,max(1,round((b-a)*30)//2) if qk else st))
+    s2,m2=dos_naves(); R.space(down=tuple(Q.DN_S),k=1.0,hz=.24); entorno_foto(); R.sun(Q.SUN_S,5.2); fs=list(range(round(a*30),round(b*30)+1,max(1,round((b-a)*30)//2) if qk else st))
     if os.environ.get('SOLO'): fs=[int(v) for v in os.environ['SOLO'].split(',')]
     for f in fs: t=f/30; pon2(s2,t); R.show(K('HLS')+K('SHIP2')); R.rnd(f'{nm}_{f:04d}',cam(t).scaled(sc),spp,True,thr=thr)
 def j_s6(): orb('s6',Q.cam_s6,15.9,19.7,2,1.,34)

@@ -1,7 +1,7 @@
 """Parte 2, escenas: Florida, Apolo 11, despegue, orbita, acople y trasvase."""
 import p2_comp as G; from p2_comp import *
 import p2_plan as Q; from p2_plan import *
-from foco import disco,coc,aplica
+from foco import disco,coc,aplica; from luz import rayos
 TAU=2*math.pi
 # ------------------------------------------------ vapor: bocanadas con textura de nube
 _tx=[]
@@ -36,12 +36,12 @@ def sS3(t):
     for n,p in(('fl_t2',Q.G3(196,-84)),('fl_t3',Q.G3(118,57)),('fl_t1',Q.G3(0,-3))): a_,b_=C0.pr(p),C1.pr(p); k=(C1.F/b_[2])/(C0.F/a_[2]); img=over(img,aen(X(n,sz),[[k,0,b_[0]-k*a_[0]],[0,k,b_[1]-k*a_[1]]]))
     a=math.atan2(Q.FD[1],Q.FD[0])-math.radians(10.5); e=math.radians(4.2); s_=C1.pr(C1.c+1e4*np.array([math.cos(e)*math.cos(a),math.cos(e)*math.sin(a),math.sin(e)]))
     hy=C1.pr(Q.G3(50000,0,0))[1]; sh=C1.pr(Q.G3(606,0,0))[1]; Y=np.arange(H,dtype=np.float32)[:,None]; mar=np.clip((Y-hy)/3,0,1)*np.clip((sh-Y)/3,0,1)     # destellos del mar
-    img=grad(img,(.80,.82,1.02),(1.02,.90,.86),0,hy); img=grad(img,(1,1,1),(1.95,2.02,1.80),hy+120,hy+640); r=_g('ruido',lambda:np.random.default_rng(3).random((H//2,W//2)).astype(np.float32)); tw=.55+.9*np.clip(np.sin((r+t*(.5+r[::-1]))*6.283),-.4,1); lum=img.mean(2); img=img*(1+(cv2.resize(tw,(W,H),interpolation=cv2.INTER_LINEAR)-1)*.45*mar*np.clip(lum-.5,0,1))[...,None]
+    img=grad(img,(.80,.82,1.02),(1.02,.90,.86),0,hy); img=grad(img,(1,1,1),(1.95,2.02,1.80),hy+120,hy+640); r=_g('ruido',lambda:np.random.default_rng(3).random((H//2,W//2)).astype(np.float32)); tw=.55+.9*np.clip(np.sin((r+t*(.5+r[::-1]))*6.283),-.4,1); lum=img.mean(2); img=img*(1-mar*(1-(np.minimum(lum,1.15)+np.log1p(np.maximum(lum-1.15,0)/.55)*.55)/np.maximum(lum,1e-3)))[...,None]; lum=img.mean(2); img=img*(1+(cv2.resize(tw,(W,H),interpolation=cv2.INTER_LINEAR)-1)*.45*mar*np.clip(lum-.5,0,1))[...,None]
     wind=Q.LD*-3.2+np.array([0,0,-.6]); P=[]
     for i,(zz,sd,n) in enumerate(((14+52,1,26),(14+70.5,2,30),(14+27,3,18),(14+98,4,20))): P+=fuente(C1,np.array([0,0,zz])-Q.LD*4.5-Q.FD*1.5,t,n,4.2,wind*(1+.25*i),.8,7.,.34,(1.25,.86,.62),sd,.55,(0,0,-.5))
-    P+=fuente(C1,np.array([0,0,11.])+Q.LD*3,t,26,5.,Q.LD*2.4+np.array([0,0,.5]),2.,10.,.26,(.95,.70,.54),9,.8); img=bocanadas(img,P); img=sol_glow(img,s_,1.)
+    P+=fuente(C1,np.array([0,0,11.])+Q.LD*3,t,26,5.,Q.LD*2.4+np.array([0,0,.5]),2.,10.,.26,(.95,.70,.54),9,.8); img=bocanadas(img,P); img=rayos(img,s_,.19,techo=hy); img=sol_glow(img,s_,.85)
     zz=_g('fl_zd',lambda:np.minimum(suelo_z(Q.cam_fl1(.5)),3e4)); img=aplica(img,np.minimum(coc(zz,600.,850.),.3))
-    return img,dict(expo=.86,con=.26,sat=1.18)
+    return img,dict(tono='florida',expo=.84,con=.26,sat=1.14)
 _gc={}
 def suelo_z(C):
     """Profundidad del plano del suelo (para mover la camara sin deformar)."""
@@ -69,7 +69,7 @@ def sS4(t):
     ya=2*yh-Y+(w1*.9+w2*.6)*(2+10*dep); xa=X_+(w1*.5+w2*.35)*(1.0+2.6*dep); d2=cv2.GaussianBlur(np.concatenate([img,pl],-1),(0,0),1.,sigmaY=8) if 0 else np.concatenate([cv2.GaussianBlur(q_,(0,0),1.,sigmaY=8) for q_ in(img,pl)],-1); rf=cv2.merge([cv2.remap(d2[...,i_],np.float32(xa),np.float32(np.clip(ya,0,H-1)),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE) for i_ in range(6)]); m=np.clip(ag,0,1)*np.clip((Y-yh)/6,0,1); pl3=pl.copy(); am=(.5+4.5*dep)*m; aw=cv2.remap(pl3,np.float32(X_+(w1*.5+w2*.25)*am*.5),np.float32(Y+(w1*.8+w2*.5)*am),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
     ri,rp=rf[...,:3],np.maximum(rf[...,3:],.02); qr=ri/rp; qr=.35*qr+.65*(qr@np.float32([.30,.55,.15]))[...,None]; ag_=aw*np.clip(qr,.06,1.7)+.72*np.clip(ri-1.7*rp,0,14); img=img*(1-m[...,None])+ag_*m[...,None]; g=cv2.GaussianBlur(cv2.resize(fl.max(2),(W//4,H//4)),(0,0),14); img=shimmer(img,t,1.7,cv2.resize(np.clip(g*2,0,1),(W,H))); img=shimmer(img,t,.5,sc=1.7); img=img*(1+.10*on*(.6+.4*math.sin(t*47)*math.sin(t*31)))
     zr=C.F*8.5/np.maximum(Y-yh,1.); img=aplica(img,np.minimum(coc(zr,2400.,2900.),0))                      # los juncos cercanos salen de foco
-    return img,dict(expo=.95,con=.24,sat=.98,streak=.12)
+    return img,dict(tono='florida',expo=.95,con=.24,sat=.98,streak=.10)
 # ------------------------------------------------ orbita
 U6=-Q.DN_S
 ANC=dict(s6=(540.,842.,-15.2,18.4,1.00,2150.),s7=(560.,830.,-4.,20.8,1.05,1900.),s8=(540.,930.,-16.,25.,.98,2450.))      # limbo en pantalla: x, y, inclinacion, t de referencia, escala, columna de la foto
@@ -98,7 +98,7 @@ def punto2(t,p):
     q=Q.nave2(t); Rx=R4(q['rx'],'X')[:3,:3]; Ry=R4(q['ry'],'Y')[:3,:3]; v=np.array([-p[0],-p[1],p[2]-25.]); return Rx@Ry@v+np.array([q['x'],q['y'],q['z']+25])
 def sS6(t):
     s_=shake(t,1.6); C=cam2(Q.cam_s6(t),s_); img=fondo(C,t,'s6'); el=aen(entre('s6',t,477,2,(W,H)),[[1,0,s_[0]],[0,1,s_[1]]]); el[...,:3]*=1.35; img=over(img,el); dd=lambda x,y=0,z=0:np.array([x,y,z],float)
-    img=rcs(img,C,t,[(16.45,punto2(16.45,(-2,-4.2,44)),dd(-.4,-1,.1)),(17.15,punto2(17.15,(-3,-3.6,6)),dd(.5,-1,0)),(17.9,(2.5,-4,44),dd(.7,-.8,.3)),(18.55,punto2(18.55,(-3,-3.6,40)),dd(.9,-.5,0)),(19.0,punto2(19.,(-3,-3.6,8)),dd(.9,-.5,-.2))]); return img,dict(expo=1.04,con=.10,streak=.2)
+    img=rcs(img,C,t,[(16.45,punto2(16.45,(-2,-4.2,44)),dd(-.4,-1,.1)),(17.15,punto2(17.15,(-3,-3.6,6)),dd(.5,-1,0)),(17.9,(2.5,-4,44),dd(.7,-.8,.3)),(18.55,punto2(18.55,(-3,-3.6,40)),dd(.9,-.5,0)),(19.0,punto2(19.,(-3,-3.6,8)),dd(.9,-.5,-.2))]); return img,dict(tono='orbita',expo=1.04,con=.12,streak=.12)
 def sS7(t):
     s_=shake(t,2.2)+(vib(t,3.2*math.exp(-(t-Q.T_CON)*7)) if t>Q.T_CON else 0); C=cam2(Q.cam_s7(t),s_); img=fondo(C,t,'s7',1.,13.); el=aen(entre('s7',t,579,2,(W,H)),[[1,0,s_[0]],[0,1,s_[1]]]); e=t-Q.T_CON; P=[]; g=Q.hueco(t)
     for i,(y,z) in enumerate(((-1.75,11.6),(1.75,11.6),(0.,9.2),(0.,13.6))):
@@ -107,7 +107,7 @@ def sS7(t):
             b=e-rg.random()*.35*(1 if i<2 else 2.2)
             if b<0: continue
             a=rg.random()*TAU; d=np.array([rg.normal(0,.25),math.cos(a),math.sin(a)]); q=np.array([x,y,z])+d*(.45+3.4*b**.62*(.4+rg.random()*.8)); s=C.pr(q); P.append((s[0],s[1],(.20+1.5*b)*C.F/s[2],.17*math.exp(-b*2.0),k*1.3+b,k,(1.12,1.18,1.28)))
-    img=bocanadas(over(img,el),P); return img,dict(expo=1.06,con=.12,streak=.3)
+    img=bocanadas(over(img,el),P); return img,dict(tono='orbita',expo=1.06,con=.12,streak=.08)
 def tanque(img,C,t):
     """Nivel de propelente a traves del casco: rayo contra cilindro, por nave."""
     k=ease(22.35,23.0,t)*(1-ease(27.75,28.2,t)); 
@@ -129,5 +129,5 @@ def tanque(img,C,t):
 def sS8(t):
     s_=shake(t,1.5); C=cam2(Q.cam_s8(t),s_); img=fondo(C,t,'s8'); el=aen(entre('s8',t,657,3,(W,H)),[[1,0,s_[0]],[0,1,s_[1]]]); el[...,:3]*=1.35; img=over(img,el); P=[]
     for i,x in enumerate((0.,-Q.DJ)): P+=fuente(C,(x,-1.,-1.5),t,16,1.1,(0,0,-16.),.5,4.,.16,(.9,1.0,1.2),60+i,1.3)      # empuje minimo que asienta el propelente
-    return tanque(bocanadas(img,P),C,t),dict(expo=1.04,con=.10,streak=.2)
+    return tanque(bocanadas(img,P),C,t),dict(tono='orbita',expo=1.04,con=.12,streak=.12)
 G.SC2[:]=[(0,2.35,G.sS1),(2.35,4.7,G.sS2),(4.7,9.75,sS3),(9.75,11.75,sS3b),(11.75,16.1,sS4),(16.1,19.5,sS6),(19.5,22.1,sS7),(22.1,28.2,sS8)]; G.DIS[:]=[(2.35,.26),(9.75,.22),(11.75,.34),(16.1,.20),(28.2,.25)]

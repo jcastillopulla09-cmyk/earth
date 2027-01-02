@@ -1,5 +1,5 @@
 """Parte 2: compositor lineal. Uso: p2_comp.py cuadro t... | tramo a b"""
-import sys,os; sys.path.insert(0,'scripts'); import comp as A; from comp import *; import p2_plan as Q; from p2_plan import *; from foco import disco,coc,aplica
+import sys,os; sys.path.insert(0,'scripts'); import comp as A; from comp import *; import p2_plan as Q; from p2_plan import *; from foco import disco,coc,aplica; from luz import rayos,etalona
 D2=f"{R0}/cache/{'p2q' if os.environ.get('PQ') else 'p2'}/"; _k=OrderedDict()
 def X(n,sz=None,keep=14):
     if n in _k: _k.move_to_end(n); return _k[n]
@@ -66,7 +66,7 @@ def zcru(n,sz,cielo=3e4):
 def sS2(t):
     C0=cam_l1(1.15); u=(t-2.1)/2.8; C1=cam_l1(1.); C1.c=np.array([lerp(-.10,.10,u),lerp(-63.1,-62.45,u),1.55+.02*u]); s_=shake(t,1.6); C1=cam2(C1,s_); im=X('l1',SZ1)[...,:3]; z=prof('l1_z',SZ1,60.); f=int(np.clip(2*round((t-2.1)*15),0,74))
     w=X(f'l1w_{f:04d}',SZ1); im=im*(1-w[...,3:4])+w[...,:3] if w[...,3].max()>0 else im; img,zz=paralaje(im,z,C0,C1,zs=zcru('l1_z',SZ1))
-    img=tierra_foto(img,C1,[.34,1.,.60],36,-76,1.5); foc=1/lerp(1/62.,1/5.75,ease(2.75,3.65,t)); img=aplica(img,coc(zz,foc,15.)); q=np.array([-.95,-57.3,1.1]); a,b=C0.pr(q),C1.pr(q); k=b[2] and (C1.F/b[2])/(C0.F/a[2]); el=aen(X('l1_a',SZ1),[[k,0,b[0]-k*a[0]],[0,k,b[1]-k*a[1]+.8*math.sin(t*2.1)]]); el=disco(np.ascontiguousarray(el),abs(15.*(1/foc-1/5.75))); return over(img,el),dict(expo=1.95,con=.10,sat=1.06)
+    img=tierra_foto(img,C1,[.34,1.,.60],36,-76,1.5); foc=1/lerp(1/62.,1/5.75,ease(2.75,3.65,t)); img=aplica(img,coc(zz,foc,15.)); q=np.array([-.95,-57.3,1.1]); a,b=C0.pr(q),C1.pr(q); k=b[2] and (C1.F/b[2])/(C0.F/a[2]); el=aen(X('l1_a',SZ1),[[k,0,b[0]-k*a[0]],[0,k,b[1]-k*a[1]+.8*math.sin(t*2.1)]]); el=disco(np.ascontiguousarray(el),abs(15.*(1/foc-1/5.75))); return over(img,el),dict(tono='luna',brillo=.085,expo=1.95,con=.10,sat=1.06)
 def sS3(t): return np.zeros((H,W,3),np.float32),{}
 SC2=[(0,2.35,sS1),(2.35,4.7,sS2)]
 def lin(t):
@@ -78,7 +78,7 @@ def halacion(img,k=.055):
     """Halo rojizo de la pelicula alrededor de las luces fuertes y leve difusion de la optica."""
     s=cv2.resize(np.clip(img-.9,0,6),(W//3,H//3),interpolation=cv2.INTER_AREA).mean(2); h=.65*cv2.GaussianBlur(s,(0,0),3.2)+.35*cv2.GaussianBlur(s,(0,0),9.); h=cv2.resize(h,(W,H),interpolation=cv2.INTER_LINEAR); return img+h[...,None]*np.float32((1.,.30,.09))*k
 def revela(t,img,o):
-    img=np.nan_to_num(np.maximum(img,0)); img=sat(img,o.get('sat',1.13)); img=contraste(img,o['con']) if o.get('con') else img; img=halacion(glare(img,k=.045,th=1.9,streak=o.get('streak',.05))); return lens(img,.0007,.20)*o.get('expo',1.)
+    img=np.nan_to_num(np.maximum(img,0)); img=sat(img,o.get('sat',1.13)); img=contraste(img,o['con']) if o.get('con') else img; img=etalona(img,o.get('tono')); img=halacion(glare(img,k=o.get('brillo',.060),th=1.55,streak=o.get('streak',.05))); return lens(img,.0007,.20)*o.get('expo',1.)
 def cuadro(t,txt=True):
     img,o=lin(t); I=revela(t,img,o)
     for c,d in DIS:
