@@ -49,7 +49,10 @@ def sS10(t):
     I=float(np.clip((30-h)/26,0,1))**1.2*(1-ease(35.05,35.9,t)*.72)*1.25; I=max(I,.62*(1-ease(32.6,33.2,t))*ease(31.3,32.2,t)); db,df=polvo(C,t,h_,I,150.*gl) if I>0 else (None,None)
     if db is not None: img=over(img,db)
     Mv=T4(0,0,ZB+h_); m=1-ease(32.6,33.2,t)
-    if m>0: img=img+plumes(jets(Mv,ES,50,1.05*m,r=.8,fl=.06,t=t,ap=6.5,dia=.15,col=(1.,.86,.84)),C,t,zg=.3)
+    if m>0:                                                                     # el chorro se abre y se pierde en el polvo, sin corte recto
+        pl_=plumes(jets(Mv,ES,50,1.05*m,r=.8,fl=.06,t=t,ap=6.5,dia=.15,col=(1.,.86,.84)),C,t,zg=.3); gx,gy=C.pr((0,0,0))[:2]; mt=abs(C.pr((0,0,10.))[1]-gy)/10.
+        yy,xx=np.mgrid[0:H,0:W].astype(np.float32); q=np.clip((gy+1.5*mt-yy)/(15.*mt),0,1); q=q*q*(3-2*q); luz=pl_.reshape(-1,3).max(0)*min(1.,max(0.,(50-h_)/30)); r2=((xx-gx)/(11.*mt))**2+((yy-gy)/(2.6*mt))**2
+        img=img+pl_*q[...,None]+(np.exp(-.9*r2)*.16+np.exp(-.16*r2)*.05)[...,None]*float(luz.max())*np.float32((.92,.86,.82))
     i=int(np.clip(np.searchsorted(HS,h_,side='right')-1,0,2)); w=float(np.clip((h_-HS[i])/(HS[i+1]-HS[i]),0,1)); el=0
     for j,q in((i,1-w),(i+1,w)):
         if q<.01: continue
