@@ -40,17 +40,26 @@ def con_rodadas(x,y,h):
         from scipy.spatial import cKDTree
         d,i=cKDTree(k).query(np.stack([x[m],y[m]],1)); T=np.gradient(k,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); q=np.stack([x[m],y[m]],1)-k[i]; lat=q[:,0]*-T[i,1]+q[:,1]*T[i,0]; lon=i*np.linalg.norm(k[1]-k[0])+(q*T[i]).sum(1); w=np.abs(np.abs(lat)-an/2); ok=d<2.; s=ss_(.15,.10,w); h[m]+=ok*(-s*(.022-.007*(.5+.5*np.sin((lon+w*1.2)*2*math.pi/.085)))+.010*np.exp(-((w-.17)/.035)**2))
     return h
+_SP={}
+def _exacta(nm,m,i,j,modo):
+    """Interpolacion cubica sin redondeo (cv2.remap redondea a 1/32 de pixel y deja un tramado en laderas lejanas)."""
+    from scipy.ndimage import spline_filter,map_coordinates as MC
+    if nm not in _SP or _SP[nm][0] is not m: _SP[nm]=(m,spline_filter(m,3,output=f32,mode=modo))
+    c=_SP[nm][1]; o=np.empty(j.size,f32); w=1<<20
+    for k in range(0,j.size,w): o[k:k+w]=MC(c,[i[k:k+w],j[k:k+w]],output=f32,order=3,mode=modo,prefilter=False)
+    return o
+SUAVE=.9
 def montes(x,y):
     """Relieve real del polo sur lunar (LOLA, NASA GSFC, 5 m/px), girado para que la vista util quede hacia +Y."""
     global _DEM
     s,i0,j0,az=SITIOS[int(os.environ.get('SITIO','0'))]
-    if _DEM is None: a=cv2.imread(f'cache/lola/{s}.tif',-1).astype(f32); a=np.nan_to_num(a,nan=float(np.nanmedian(a))); _DEM=cv2.GaussianBlur(a,(0,0),.9); _DEM-=_DEM[i0-3:i0+4,j0-3:j0+4].mean()
-    t=math.radians(az+GIRO); c,sn=math.cos(t),math.sin(t); j=(j0+(y*c-x*sn)/5.).astype(f32); i=(i0+(y*sn+x*c)/5.).astype(f32); sh=j.shape; j,i=j.ravel(),i.ravel(); o=np.empty(j.size,f32); w=32000
-    for k in range(0,j.size,w): o[k:k+w]=cv2.remap(_DEM,j[k:k+w][None],i[k:k+w][None],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT_101)[0]   # fuera del mapa: el relieve continua en espejo, nunca estirado
-    return o.reshape(sh)
+    if _DEM is None: a=cv2.imread(f'cache/lola/{s}.tif',-1).astype(f32); a=np.nan_to_num(a,nan=float(np.nanmedian(a))); _DEM=cv2.GaussianBlur(a,(0,0),SUAVE); _DEM-=_DEM[i0-3:i0+4,j0-3:j0+4].mean()
+    t=math.radians(az+GIRO); c,sn=math.cos(t),math.sin(t); j=j0+(y*c-x*sn)/5.; i=i0+(y*sn+x*c)/5.; return _exacta('dem',_DEM,i.ravel(),j.ravel(),'mirror').reshape(j.shape)   # fuera del mapa el relieve continua en espejo, nunca estirado
+def _s3(m,E,a,x,y):
+    n=m.shape[0]; c,s=math.cos(a),math.sin(a); return _exacta('m3',m,(((s*x+c*y)/E*n)%n).ravel(),(((c*x-s*y)/E*n)%n).ravel(),'grid-wrap').reshape(x.shape)
 def altura(x,y,dr=None):
     x,y=np.asarray(x,float),np.asarray(y,float); M=maps(); lod=lambda a,b:1. if dr is None else ss_(b,a,dr); d=np.hypot(x,y); pl=ss_(18,90,d); le=ss_(1500,300,d)
-    h=montes(x,y)*ss_(230,1500,d); h=h+_s(M[2][1],M[2][0],M[2][2],x+133,y+71)*(.10+.75*pl)*lod(4,14)*(.80+.20*le); h=h+_s(M[1][1],M[1][0],M[1][2],x,y)*(.30+.70*pl)*lod(.7,2.6); h=h+_s(M[3][1],M[3][0],.9,x*1.1+300,y*1.1)*.34*ss_(300,1100,d)
+    h=montes(x,y)*ss_(230,1500,d); h=h+_s(M[2][1],M[2][0],M[2][2],x+133,y+71)*(.10+.75*pl)*lod(4,14)*(.80+.20*le); h=h+_s(M[1][1],M[1][0],M[1][2],x,y)*(.30+.70*pl)*lod(.7,2.6); h=h+_s3(M[3][1],M[3][0],.9,x*1.1+300,y*1.1)*.34*ss_(300,1100,d)
     h=h+_s(M[0][1],M[0][0],M[0][2],x,y)*lod(.06,.30)
     return h-(x*x+y*y)/(2*1737400.)-.0
 def con_huellas(x,y,h):

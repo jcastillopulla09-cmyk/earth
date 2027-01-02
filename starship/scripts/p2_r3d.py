@@ -71,7 +71,7 @@ def j_luna2():
         if i%R.STEP!=R.OFF or os.path.exists(OUT+f'l2w_{f:04d}.exr'): continue
         x,y,ph=Q.camina2(f/30); os_=[ast('W',A,'paso',x,y,-.17,ph),ast('A1',A,'senal',-5.75,-36.7,2.45,Q.saludo(f/30),rojo=True)]; R.show(TODO()); pt=np.concatenate([cerca(-5.75,-36.7,1.1,14.),cerca(x,y),cerca(-3.4,-32.5)]); pt[:8,2]+=(pt[:8,2]>pt[:8,2].mean())*.45; parche(f'l2w_{f:04d}',C,pt,26); profundidad(f'l2wz_{f:04d}',C,pt); [bpy.data.objects.remove(q) for o in os_ for q in list(o.children_recursive)+[o]]
 def j_luna3():
-    os.environ['SITIO']='2'; luna._DEM=None; luna.GIRO=-12.; luna.FINO=(3600.,5700.,5.); C=Q.cam_l3(1.1)   # ladera real que cae hacia donde asoma la Tierra, toda dentro del mapa
+    os.environ['SITIO']='2'; luna._DEM=None; luna.GIRO=-12.; luna.SUAVE=1.7; luna.FINO=(3600.,5700.,5.); C=Q.cam_l3(1.1)   # ladera real que cae hacia donde asoma la Tierra, toda dentro del mapa
     luna_set(C,math.atan2(560,70),14.,hw=.16,r0=60.); A=astro.mats(); ast('A1',A,'mira',-14.5,-22,-.5); ast('A2',A,'pie',-18.5,-20,-1.1); R.show(TODO()); R.rnd('l3',C,48,True,bounces=4); profundidad('l3_z',C)
 def dos_naves():
     """Nave lunar blanca (receptora, en el origen) y Starship tanquera de acero y losetas."""
