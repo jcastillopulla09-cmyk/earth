@@ -28,12 +28,13 @@ def marisma(seed=11):
     p2=np.maximum(np.abs(u-3130)-330,np.abs(v-120)-620)+90*W_+40*B; h=np.maximum(h,np.clip(.95-p2/70,-9,1.)); p3=np.abs(v-(-560-.02*u+60*np.sin(u/600)))-14+6*W_; h=np.maximum(h,np.clip(.8-p3/16,-9,.8)*((u>1500)&(u<3300))-9*((u<=1500)|(u>=3300)))
     water=np.clip(.5-h*9,0,1); wet=np.clip(1-h*2.6,0,1); veg=np.clip(.5+.42*B+.30*C_+.45*W_-1.3*np.clip(1.-pad/34,0,1)-.9*np.clip(1-h*4.2,0,1)-1.2*np.clip(1-road/7,0,1),0,1); sand=np.clip(.40+.55*A-.25*B+.9*np.clip(1-pad/60,0,1),0,1)
     return np.stack([water,veg,sand,wet],-1).astype(np.float32),h
+PAL=dict(sd=((.165,.108,.064),(.270,.188,.118)),md=((.064,.046,.031),(.118,.084,.056)),gr=((.012,.020,.007),(.062,.066,.022)),seco=(.092,.068,.030),ks=.75)
 def suelo(c,root):
     m4,h=marisma(); globals()['MAPA']=m4; im=bpy.data.images.new('marisma',NV,NU,alpha=True,float_buffer=False); im.colorspace_settings.name='Non-Color'; im.alpha_mode='CHANNEL_PACKED'; im.pixels.foreach_set(m4.ravel()); im.pack()
     m,n,out=material('marisma'); g=n.new('ShaderNodeNewGeometry').outputs['Position']; fu=n.vm('DOT_PRODUCT',g,(*F2,0)); fv=n.vm('DOT_PRODUCT',g,(*R2,0)); uv=n.xyz(n.m('DIVIDE',n.m('ADD',fv,VH),2*VH),n.m('DIVIDE',n.m('SUBTRACT',fu,U0),U1-U0),0)
     t=n.new('ShaderNodeTexImage'); t.image=im; t.interpolation='Cubic'; t.extension='EXTEND'; n.set(t.inputs[0],uv); q=n.new('ShaderNodeSeparateColor'); n.set(q.inputs[0],t.outputs[0]); wat,veg,sand=q.outputs[0],q.outputs[1],q.outputs[2]; wet=t.outputs[1]
     f1=n.noise(g,.45,6,.66,.4); f2=n.noise(g,2.6,5,.66); f3=n.noise(g,.06,5,.6,.5); f4=n.noise(g,9.,3,.7)
-    sd=n.mix(f1,(.165,.108,.064),(.270,.188,.118)); md=n.mix(f3,(.064,.046,.031),(.118,.084,.056)); gr=n.mix(f2,(.012,.020,.007),(.062,.066,.022)); gr=n.mix(n.m('MULTIPLY',n.ss(f3,.42,.70),.75),gr,(.092,.068,.030))
+    sd=n.mix(f1,*PAL['sd']); md=n.mix(f3,*PAL['md']); gr=n.mix(f2,*PAL['gr']); gr=n.mix(n.m('MULTIPLY',n.ss(f3,.42,.70),PAL['ks']),gr,PAL['seco'])
     land=n.mix(n.ss(n.m('ADD',sand,n.m('MULTIPLY',n.m('SUBTRACT',f1,.5),.6)),.42,.66),md,sd); v_=n.ss(n.m('ADD',veg,n.m('ADD',n.m('MULTIPLY',n.m('SUBTRACT',f2,.5),1.1),n.m('MULTIPLY',n.m('SUBTRACT',f1,.5),1.3))),.42,.58); land=n.mix(v_,land,gr); land=n.mix(n.m('MULTIPLY',wet,.55),land,(.052,.043,.033))
     fx=n.m('ADD',fu,n.m('MULTIPLY',n.m('SUBTRACT',n.noise(g,.012,2,.4),.5),90)); tr=0
     for per,ang,seed in((31.,.35,0.),(43.,-.55,11.),(57.,1.25,23.)):

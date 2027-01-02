@@ -53,13 +53,21 @@ def tierra(img,C,d,px,k=1.,head=20.):
     d=nrm(d); D_=6371.; F=px/2*384400/D_; o=object.__new__(Cam); o.__dict__.update(C.__dict__); p=C.pr(C.c+d*1e4); n=int(px*1.5)|1; o.f=d; o.r=nrm(np.cross(d,[0,0,1.])); o.u=np.cross(o.r,d); o.r,o.u=o.r,o.u; o.c=-d*384400.; o.F=F*2; o.W=o.H=n*2; o.cx=o.cy=n; e=earth(o,Q.SUN_L if not hasattr(C,'sol') else C.sol,*earth_axes(-d,o.u,.52,.50,head),expo=.30*k,clouds_=.40); e=cv2.resize(e,(n,n),interpolation=cv2.INTER_AREA)
     M=np.float32([[1,0,p[0]-n/2],[0,1,p[1]-n/2]]); Yy,Xx=np.mgrid[0:n,0:n]-n/2+.5; m=np.clip(px/2+1.2-np.hypot(Xx,Yy),0,1).astype(np.float32); return img*(1-aen(m,M))[...,None]+aen(e,M)
 SZ1=(1242,2208)
+_ini=[]
+def fondo_ini():
+    """Placa nueva de la apertura: cielo fotografiado + marisma con plantas."""
+    if not _ini:
+        import cielo_foto as CF
+        C=P.cam_t(); a=X('ini',(C.W,C.H)); c_=CF.fondo(C,C.f[:2]/np.hypot(*C.f[:2]),100.,.62)*.66; _ini.append(np.float32(over(c_,a)))
+    return _ini[0]
 def sS1(t):
     """Nave en los brazos, luz dorada: retoma el final de la parte 1."""
+    A._c['h_env']=fondo_ini()
     T=43.75+t*.9; o=A.view
     def v(cx,cy,k,t_,amp=2.6,vv=0.): kk=lerp(.79,.905,ease(-.6,2.5,t)); c=CTP.pr((0,0,SB-.42)); s_=shake(t,2.2)*(1-.6*ease(1.9,2.35,t)); return np.float32([[kk,0,540-c[0]*kk+s_[0]],[0,kk,1080-c[1]*kk+s_[1]]])
-    A.view=v
+    A.view=v; sh_=A.shimmer; A.shimmer=lambda im,*a,**k:im                      # sin motores encendidos no hay ondulacion por calor
     try: img,M,p=tower_scene(T,False)
-    finally: A.view=o
+    finally: A.view=o; A.shimmer=sh_
     k=1-ease(0,.5,t); return blur(img,3.2*k),dict(expo=lerp(1.0,.90,ease(0,.5,t)),con=.20,sat=1.15)
 def zcru(n,sz,cielo=3e4):
     """Profundidad sin suavizar, para el desenfoque."""

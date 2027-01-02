@@ -74,6 +74,16 @@ def sembrar(c,pal,rapido=False,seed=4,P=None,ancho=None,palmas=True):
     q,u=puntos(D['mar'],.22*k,.35); t=rng.integers(0,4,len(q)); M_=(P.get('roo',[])+P.get('s4',[]))[:4]
     for i in range(4): j=t==i; j.any() and M_ and esparce(c,f'mar{i}',M_[i%len(M_)],q[j],rng.uniform(.40,1.30,j.sum())*rng.uniform(.7,1.,j.sum()),rng,1.35)
     o=p[::90] if palmas else []; [FL.planta(c,pal[rng.integers(4)],tuple(x),rng.uniform(.75,1.1),rng.uniform(0,TAU)) for x in o]; print('verde',len(p),len(q),len(o),flush=True)
+def texas(c,XM,quick,seed=6):
+    """Marisma de la base de Texas (toma de apertura): mismo mapa de canales, con pasto y matas escaneadas en vez de manchas."""
+    B.PAL.update(sd=((.200,.165,.110),(.330,.280,.195)),md=((.058,.050,.033),(.112,.094,.060)),gr=((.026,.042,.012),(.082,.104,.030)),seco=(.150,.128,.056),ks=.55); B.matorral=lambda *a,**k:None; B.rehacer(c,XM,quick=quick,plantas=False); rng=np.random.default_rng(seed); P=protos(quick); M=B.MAPA; q=.25 if quick else 1.
+    def puntos(u0,u1,dens,um,z=-.08):
+        hw=.15*(u1+460)+12; n=int(dens*q*(u1-u0)*2*hw); u=rng.uniform(u0,u1,n); v=rng.uniform(-hw,hw,n); k=np.abs(v)<.15*(u+460)+12; u,v=u[k],v[k]; iu=((u-B.U0)/(B.U1-B.U0)*B.NU).astype(int).clip(0,B.NU-1); iv=((v+B.VH)/(2*B.VH)*B.NV).astype(int).clip(0,B.NV-1); k=(M[iu,iv,1]>um+rng.uniform(0,.30,len(u)))&(M[iu,iv,0]<.3)&(np.maximum(np.abs(u+4)-84,np.abs(v-6)-88)>0); return np.stack([u[k]*F2[0]+v[k]*R2[0],u[k]*F2[1]+v[k]*R2[1],np.full(k.sum(),z)],1),u[k]
+    J=P['junco']; MM=(P.get('roo',[])+P.get('s4',[]))[:4]; T=[P['sa'][0],P['sb'][0],P['sc'][0],P['isla'][0]]; N_=[]
+    for a,b,de,um,esc,L,nm in((-90,900,1.15,.09,(.55,1.25),J,'tj'),(900,3400,.055,.10,(1.3,2.6),J,'tk'),(-90,900,.12,.34,(.6,1.5),MM,'tm'),(-90,1100,.030,.40,(1.1,2.7),T,'tv'),(1100,4200,.0060,.30,(1.8,4.2),T,'tw')):
+        p,u=puntos(a,b,de,um); t=rng.integers(0,len(L),len(p)); N_.append(len(p))
+        for i in range(len(L)): j=t==i; j.any() and esparce(c,nm+str(i),L[i],p[j],rng.uniform(*esc,j.sum()),rng,1.3)
+    print('texas',N_,flush=True)
 def orillas(c,pr,rng,quick,d0,d,h,nf,na,nk):
     """Vegetacion de la laguna: juncos y matas de marisma cerca, manglar y palmas en las barras lejanas."""
     import extras as X
