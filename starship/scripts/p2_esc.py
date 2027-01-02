@@ -16,7 +16,7 @@ def bocanadas(img,P,f=.5):
     for x,y,r,a,g,k,c in P:
         x,y,r=x*f,y*f,r*f
         if a<=.004 or r<.6 or x<-r or y<-r or x>w+r or y>h+r: continue
-        s=r/48.; cs,sn=math.cos(g)*s,math.sin(g)*s; x0,x1,y0,y1=int(max(0,x-r*1.5)),int(min(w,x+r*1.5))+1,int(max(0,y-r*1.5)),int(min(h,y+r*1.5))+1
+        s=r/48.; cs,sn=math.cos(g)*s,math.sin(g)*s; x0,x1,y0,y1=int(max(0,x-r*1.5)),min(w,int(x+r*1.5)+1),int(max(0,y-r*1.5)),min(h,int(y+r*1.5)+1)
         if x1-x0<2 or y1-y0<2: continue
         M=np.float32([[cs,-sn,x-x0-48*cs+48*sn],[sn,cs,y-y0-48*sn-48*cs]]); q=np.clip(cv2.warpAffine(T[k%8],M,(x1-x0,y1-y0),flags=cv2.INTER_LINEAR)*a,0,1); al[y0:y1,x0:x1]=al[y0:y1,x0:x1]*(1-q)+q; co[y0:y1,x0:x1]=co[y0:y1,x0:x1]*(1-q)[...,None]+q[...,None]*np.float32(c)
     u=lambda v:cv2.resize(v,(W,H),interpolation=cv2.INTER_CUBIC); return img*(1-np.clip(u(al),0,1))[...,None]+np.maximum(u(co),0)
