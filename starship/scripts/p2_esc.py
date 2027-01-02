@@ -100,7 +100,7 @@ def sS6(t):
     s_=shake(t,1.6); C=cam2(Q.cam_s6(t),s_); img=fondo(C,t,'s6'); el=aen(entre('s6',t,477,2,(W,H)),[[1,0,s_[0]],[0,1,s_[1]]]); el[...,:3]*=1.35; img=over(img,el); dd=lambda x,y=0,z=0:np.array([x,y,z],float)
     img=rcs(img,C,t,[(16.45,punto2(16.45,(-2,-4.2,44)),dd(-.4,-1,.1)),(17.15,punto2(17.15,(-3,-3.6,6)),dd(.5,-1,0)),(17.9,(2.5,-4,44),dd(.7,-.8,.3)),(18.55,punto2(18.55,(-3,-3.6,40)),dd(.9,-.5,0)),(19.0,punto2(19.,(-3,-3.6,8)),dd(.9,-.5,-.2))]); return img,dict(tono='orbita',expo=1.04,con=.12,streak=.12)
 def sS7(t):
-    s_=shake(t,2.2)+(vib(t,3.2*math.exp(-(t-Q.T_CON)*7)) if t>Q.T_CON else 0); C=cam2(Q.cam_s7(t),s_); img=fondo(C,t,'s7',1.,13.); el=aen(entre('s7',t,579,2,(W,H)),[[1,0,s_[0]],[0,1,s_[1]]]); e=t-Q.T_CON; P=[]; g=Q.hueco(t)
+    s_=shake(t,2.2)+(vib(t,3.2*math.exp(-(t-Q.T_CON)*7)) if t>Q.T_CON else 0); C=cam2(Q.cam_s7(t),s_); img=fondo(C,t,'s7',1.,13.); el=aen(entre('s7',t,579,2,(W,H)),[[1.012,0,s_[0]-.006*W],[0,1.012,s_[1]-.006*H]],cv2.BORDER_REPLICATE); e=t-Q.T_CON; P=[]; g=Q.hueco(t)
     for i,(y,z) in enumerate(((-1.75,11.6),(1.75,11.6),(0.,9.2),(0.,13.6))):
         x=-Q.DJ/2-g/2; rg=np.random.default_rng(40+i)
         for k in range(60 if i!=1 else 24):

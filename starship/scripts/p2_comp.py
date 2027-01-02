@@ -46,7 +46,9 @@ def entre(pre,t,a0,st,sz):
     if w<.02 or os.environ.get('PQ'): return A0
     B0=X(f'{pre}_{j:04d}',sz); k=f'fl_{pre}_{i}_{j}'
     if k not in _k: _k[k]=(flujo(A0,B0),flujo(B0,A0))
-    F0,F1=_k[k]; h_,w_=A0.shape[:2]; x,y=np.meshgrid(np.arange(w_,dtype=np.float32),np.arange(h_,dtype=np.float32)); rm=lambda im,fl,q:cv2.remap(im,x-fl[...,0]*q,y-fl[...,1]*q,cv2.INTER_LANCZOS4,borderMode=cv2.BORDER_CONSTANT); return iguala(np.maximum(rm(A0,F0,w)*(1-w)+rm(B0,F1,1-w)*w,0),A0,B0,w)
+    F0,F1=_k[k]; h_,w_=A0.shape[:2]; x,y=np.meshgrid(np.arange(w_,dtype=np.float32),np.arange(h_,dtype=np.float32)); rm=lambda im,fl,q:cv2.remap(im,x-fl[...,0]*q,y-fl[...,1]*q,cv2.INTER_LANCZOS4,borderMode=cv2.BORDER_REPLICATE)
+    va=lambda fl,q:(np.clip(np.minimum(np.minimum(u:=x-fl[...,0]*q,w_-1-u),np.minimum(v:=y-fl[...,1]*q,h_-1-v))+1,0,1)+1e-3)[...,None]      # lo que entra al cuadro se toma solo del vecino que ya lo tiene
+    a,b=va(F0,w)*(1-w),va(F1,1-w)*w; return iguala(np.maximum((rm(A0,F0,w)*a+rm(B0,F1,1-w)*b)/(a+b),0),A0,B0,w)
 def cam2(C,s_):
     c=object.__new__(Cam); c.__dict__.update(C.__dict__); c.cx=C.cx+s_[0]; c.cy=C.cy+s_[1]; return c
 def aen(im,M,border=cv2.BORDER_CONSTANT): return np.maximum(cv2.warpAffine(im,np.float32(M),(W,H),flags=cv2.INTER_CUBIC,borderMode=border),0)
