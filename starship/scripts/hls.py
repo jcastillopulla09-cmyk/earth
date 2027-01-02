@@ -11,18 +11,18 @@ def mats(M):
     pol=n.m('MULTIPLY',n.ss(z,9,0),n.ss(n.noise(p,.9,6,.66),.30,.72)); c=n.mix(n.m('MULTIPLY',pol,.75),c,(.25,.24,.23))     # polvo lunar abajo
     principled(n,out,Base_Color=c,Roughness=n.m('ADD',.42,n.m('MULTIPLY',n.m('SUBTRACT',g,.5),.25)),Normal=n.bump(n.m('ADD',n.m('MULTIPLY',w,-1),n.m('MULTIPLY',g,.5)),.006)); M['blanco']=m
     m,n,out=material('solar_hls'); p=n.obj(); x,y,z=n.sep(p); s=n.m('MULTIPLY',n.m('ARCTAN2',y,x),R); f=lambda v,k,w_:n.m('LESS_THAN',n.m('ABSOLUTE',n.m('SUBTRACT',n.m('FRACT',n.m('DIVIDE',v,k)),.5)),.5-w_)
-    q=n.m('MULTIPLY',f(s,.32,.030),f(z,.32,.030)); big=n.m('MULTIPLY',f(s,2.356,.012),f(z,2.0,.014)); c=n.mix(n.m('MULTIPLY',q,big),(.16,.165,.18),(.008,.012,.034)); principled(n,out,Base_Color=c,Roughness=.16,Coat_Weight=.7,Coat_Roughness=.05,Normal=n.bump(q,.003)); M['solar']=m
+    q=n.m('MULTIPLY',f(s,.32,.030),f(z,.32,.030)); big=n.m('MULTIPLY',f(s,2.356,.012),f(z,2.0,.014)); c=n.mix(n.m('MULTIPLY',q,big),(.060,.062,.068),(.006,.008,.018)); principled(n,out,Base_Color=c,Roughness=.20,Coat_Weight=.7,Coat_Roughness=.05,Normal=n.bump(q,.003)); M['solar']=m
     m,n,out=material('luz_hls'); n.set(out.inputs[0],n.new('ShaderNodeEmission',{0:(1,.90,.74),1:26.})); M['luz']=m
-    m,n,out=material('ventana_hls'); principled(n,out,Base_Color=(.012,.014,.018),Roughness=.05,Coat_Weight=1.); M['vent']=m
+    m,n,out=material('ventana_hls'); b_=principled(n,out,Base_Color=(.012,.014,.018),Roughness=.05,Coat_Weight=1.); oi=n.new('ShaderNodeObjectInfo'); n.set(b_.inputs['Emission Color'],(1.,.80,.56)); n.set(b_.inputs['Emission Strength'],n.m('ADD',.9,n.m('MULTIPLY',n.noise(n.obj(),.9,2,.5),1.1))); M['vent']=m
     M['oro']=simple('mli',(.50,.33,.11),.32,1.,.02,26,.2)
-def build(M,c,az_el=-math.pi/2,jaula=None):
+def build(M,c,az_el=-math.pi/2,jaula=None,orbita=False):
     """az_el: lado del ascensor. jaula: altura del piso de la jaula sobre el suelo."""
-    mats(M); root=empty('HLS',c,None,(0,0,PATA)); z=np.concatenate([np.arange(0,V.BARREL,.12),V.BARREL+V.NOSE_L*(1-(1-np.linspace(0,1,150))**1.35)]); z[-1]=V.H_SHIP-.001
+    mats(M); root=empty('HLS',c,None,(0,0,0. if orbita else PATA)); z=np.concatenate([np.arange(0,V.BARREL,.12),V.BARREL+V.NOSE_L*(1-(1-np.linspace(0,1,150))**1.35)]); z[-1]=V.H_SHIP-.001
     V.hull('hls_casco',(z,np.maximum(V.ship_r(z),.002)),c,M['blanco'],root,31,.0030,420)
     S,D,W,L,G,P_,Vn=(Batch() for _ in range(7)); r=lambda q:float(V.ship_r(q)); Z=lambda a,q,h=0.,l=0.:rotz(a)@np.array([r(q)+h,l,q])
     # banda solar, aros
-    zs=np.linspace(31.9,35.9,14); n_=168; VV=np.array([[(r(q)+.045)*math.cos(t),(r(q)+.045)*math.sin(t),q] for q in zs for t in np.arange(n_)/n_*TAU]); P_.add(VV,[[i*n_+k,i*n_+(k+1)%n_,(i+1)*n_+(k+1)%n_,(i+1)*n_+k] for i in range(13) for k in range(n_)])
-    for q in(31.8,36.0): S.path([((r(q)+.05)*math.cos(t),(r(q)+.05)*math.sin(t),q) for t in np.arange(120)/120*TAU],.055,8,closed=True)
+    zs=np.linspace(31.9,41.0,31); n_=168; VV=np.array([[(r(q)+.045)*math.cos(t),(r(q)+.045)*math.sin(t),q] for q in zs for t in np.arange(n_)/n_*TAU]); P_.add(VV,[[i*n_+k,i*n_+(k+1)%n_,(i+1)*n_+(k+1)%n_,(i+1)*n_+k] for i in range(30) for k in range(n_)])
+    for q in(31.8,41.1): S.path([((r(q)+.05)*math.cos(t),(r(q)+.05)*math.sin(t),q) for t in np.arange(120)/120*TAU],.055,8,closed=True)
     # anillo de propulsores de aterrizaje (toberas inclinadas hacia fuera)
     for k in range(18):
         a=k/18*TAU+.17; g=rotz(a); q=29.9; W.box(g@np.array([R+.02,0,q+.1]),(.34,1.02,1.25),g,bevel=.10); ax=nrm(g@np.array([.42,0,-.91]))
@@ -33,10 +33,10 @@ def build(M,c,az_el=-math.pi/2,jaula=None):
     for j in range(3):
         a=math.pi/2+j/3*TAU; V.place_engine(f'H_motor_{j+1}',M['_sl'],c,root,(.98*math.cos(a),.98*math.sin(a),1.05),a); a+=math.pi/3; V.place_engine(f'H_motor_vac_{j+4}',vac,c,root,(2.85*math.cos(a),2.85*math.sin(a),.22),a)
     # seis patas: pierna principal, dos riostras, amortiguador y plato
-    for k in range(6):
-        a=az_el+math.pi/6+k*math.pi/3; g=rotz(a); q=lambda x,y,zz:g@np.array([x,y,zz]); f=q(6.35,0,-PATA+.30)
-        W.beam(q(R-.15,0,5.0),q(5.75,0,-.9),.62,.46,bevel=.07); S.tube(q(5.70,0,-.75),f,.17,20); G.tube(q(5.72,0,-.95),q(5.86,0,-1.3),.25,20)
-        for l in(-1,1): S.tube(q(R-.1,l*1.15,1.0),q(5.72,l*.16,-.85),.10,14); S.tube(q(R-.05,l*.95,3.7),q(5.2,l*.2,1.0),.065,12)
+    for k in range(0 if orbita else 6):
+        a=az_el+math.pi/6+k*math.pi/3; g=rotz(a); q=lambda x,y,zz:g@np.array([x,y,zz]); f=q(7.45,0,-PATA+.30)
+        W.beam(q(R-.15,0,5.0),q(6.55,0,-.9),.62,.46,bevel=.07); S.tube(q(6.50,0,-.80),f,.17,20); G.tube(q(6.60,0,-1.0),q(6.78,0,-1.34),.25,20)
+        for l in(-1,1): S.tube(q(R-.1,l*1.15,1.0),q(6.50,l*.16,-.85),.10,14); S.tube(q(R-.05,l*.95,3.7),q(5.75,l*.2,1.0),.065,12)
         D.box(q(R+.06,0,5.05),(.34,1.0,.6),g,bevel=.08); G.rev([(.001,.14),(.34,.14),(.62,.05),(.90,-.10),(.96,-.20),(.93,-.27),(.001,-.27)],40,tuple(f-np.array([0,0,.02])))
     # esclusa: dos portones, balcon, rieles y ascensor
     g=rotz(az_el); q=lambda x,y,zz:g@np.array([x,y,zz]); zb=24.6
@@ -47,19 +47,19 @@ def build(M,c,az_el=-math.pi/2,jaula=None):
     for y in np.linspace(-2.55,2.55,8): S.tube(q(R+1.78,y,zb),q(R+1.78,y,zb+1.15),.022,8)
     for h in(.55,1.15): S.tube(q(R+1.78,-2.55,zb+h),q(R+1.78,2.55,zb+h),.022,8); [S.tube(q(R,s_*2.55,zb+h),q(R+1.78,s_*2.55,zb+h),.022,8) for s_ in(-1,1)]
     for s_ in(-1,1):
-        S.beam(q(R+.16,s_*.95,-PATA+.4),q(R+.16,s_*.95,zb+4.2),.10,.16); S.tube(q(R+.1,s_*2.2,zb-.1),q(R+.02,s_*2.2,zb-1.9),.04,8); S.tube(q(R+1.7,s_*2.2,zb-.1),q(R+.02,s_*2.2,zb-1.9),.04,8)
-        for zz in np.arange(-1.6,zb,1.83): S.box(q(R+.06,s_*.95,zz),(.18,.26,.12),g)
+        S.beam(q(R+.16,s_*.95,.9 if orbita else -PATA+.4),q(R+.16,s_*.95,zb+4.2),.10,.16); S.tube(q(R+.1,s_*2.2,zb-.1),q(R+.02,s_*2.2,zb-1.9),.04,8); S.tube(q(R+1.7,s_*2.2,zb-.1),q(R+.02,s_*2.2,zb-1.9),.04,8)
+        for zz in np.arange(1.2 if orbita else -1.6,zb,1.83): S.box(q(R+.06,s_*.95,zz),(.18,.26,.12),g)
         W.beam(q(R-.2,s_*.95,zb+4.2),q(R+1.5,s_*.95,zb+4.2),.12,.20,bevel=.02)
     W.tube(q(R+1.1,-.95,zb+4.2),q(R+1.1,.95,zb+4.2),.16,18,caps=True)
-    zj=(jaula if jaula is not None else .35)-PATA
+    zj=(jaula if jaula is not None else .35)-(0. if orbita else PATA)
     S.box(q(R+1.05,0,zj),(1.65,2.1,.12),g,bevel=.02); S.box(q(R+1.05,0,zj+2.45),(1.65,2.1,.10),g,bevel=.02)
     for x in(R+.26,R+1.84):
         for y in(-1.02,1.02): S.beam(q(x,y,zj),q(x,y,zj+2.45),.07)
     for h in(.35,.7,1.1): [S.tube(q(x,-1.02,zj+h),q(x,1.02,zj+h),.018,8) for x in(R+1.84,)]; [S.tube(q(R+.26,y,zj+h),q(R+1.84,y,zj+h),.018,8) for y in(-1.02,1.02)]
     L.box(q(R+1.05,0,zj+2.36),(.9,.5,.05),g); [D.tube(q(R+1.05,y,zj+2.5),q(R+1.1,y,zb+4.1),.014,6) for y in(-.5,.5)]
     # ventanas grandes, RCS, antenas, escudo del puerto
-    for zq,n2,hh in((39.4,7,1.15),(42.2,5,.85)):
-        for k in range(n2): a=az_el+(k-(n2-1)/2)*.235; ax=np.array([(r(zq+.5)-r(zq-.5)),0,1.]); ax/=np.linalg.norm(ax); g2=rotz(a); R3=np.stack([g2@np.cross([0,1,0],ax),g2@np.array([0,1,0]),g2@ax],1); Vn.box(Z(a,zq,.03),(.06,.72,hh),R3,bevel=.03); W.box(Z(a,zq,.0),(.06,.90,hh+.18),R3,bevel=.03)
+    for zq,n2,hh in((39.0,9,.95),(37.1,5,.80)):
+        for k in range(n2): a=az_el+(k-(n2-1)/2)*.235; ax=np.array([(r(zq+.5)-r(zq-.5)),0,1.]); ax/=np.linalg.norm(ax); g2=rotz(a); R3=np.stack([g2@np.cross([0,1,0],ax),g2@np.array([0,1,0]),g2@ax],1); Vn.box(Z(a,zq,.075),(.06,.72,hh),R3,bevel=.03); D.box(Z(a,zq,.045),(.06,.90,hh+.18),R3,bevel=.03)
     for k in range(4):
         a=az_el+.6+k*TAU/4; g2=rotz(a)
         for zq in(7.5,37.3): W.box(Z(a,zq,.10),(.34,.62,.62),g2,bevel=.08); [D.path([Z(a,zq,.22)+g2@np.array(o_)*.18,Z(a,zq,.22)+g2@np.array(o_)*.36],.045,12,r2=.10) for o_ in((1,0,0),(0,1.5,0),(0,-1.5,0),(.3,0,1.4),(.3,0,-1.4))]

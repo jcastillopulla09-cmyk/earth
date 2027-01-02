@@ -28,13 +28,19 @@ def huellas(pts,paso=.62,seed=0):
     """Rastro de pisadas a lo largo de una polilinea."""
     r=rg(seed); P=np.asarray(pts,float); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; i=0
     for s in np.arange(0,L[-1],paso): x,y=np.interp(s,L,P[:,0]),np.interp(s,L,P[:,1]); x1,y1=np.interp(s+.1,L,P[:,0]),np.interp(s+.1,L,P[:,1]); a=math.atan2(y1-y,x1-x) if s+.1<L[-1] else a; l=1 if i%2 else -1; HUE.append((x-math.sin(a)*l*.15+r.normal(0,.03),y+math.cos(a)*l*.15+r.normal(0,.03),a+r.normal(0,.10),l)); i+=1
+_DEM=None; GIRO=float(os.environ.get('GIRO','0'))
+SITIOS=[('Site01',664,2040,330.),('Site01',280,2008,345.),('Site01',1592,632,345.),('Site23',3768,2136,210.),('Site23',1048,3704,150.)]
 def montes(x,y):
-    h=0
-    for cx,cy,sx,sy,H_,a in((-2600,7200,1500,900,620,.3),(1900,8600,2100,1000,560,-.2),(5200,6800,1300,1200,560,.5),(-6300,5200,1500,1400,540,-.4),(7600,1200,1500,1900,600,.1),(-7600,-800,1600,1500,560,.2),(300,11800,2600,1100,640,.05),(-3200,-8200,2100,1300,700,.3),(3900,-8000,1900,1300,640,-.3),(0,-11500,2800,1200,900,0)):
-        c,s=math.cos(a),math.sin(a); u=(c*(x-cx)+s*(y-cy))/sx; v=(-s*(x-cx)+c*(y-cy))/sy; h=h+H_*np.exp(-(u*u+v*v)**.85)
-    return h
+    """Relieve real del polo sur lunar (LOLA, NASA GSFC, 5 m/px), girado para que la vista util quede hacia +Y."""
+    global _DEM
+    s,i0,j0,az=SITIOS[int(os.environ.get('SITIO','0'))]
+    if _DEM is None: a=cv2.imread(f'cache/lola/{s}.tif',-1).astype(f32); a=np.nan_to_num(a,nan=float(np.nanmedian(a))); _DEM=cv2.GaussianBlur(a,(0,0),.9); _DEM-=_DEM[i0-3:i0+4,j0-3:j0+4].mean()
+    t=math.radians(az+GIRO); c,sn=math.cos(t),math.sin(t); j=(j0+(y*c-x*sn)/5.).astype(f32); i=(i0+(y*sn+x*c)/5.).astype(f32); sh=j.shape; j,i=j.ravel(),i.ravel(); o=np.empty(j.size,f32); w=32000
+    for k in range(0,j.size,w): o[k:k+w]=cv2.remap(_DEM,j[k:k+w][None],i[k:k+w][None],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)[0]
+    return o.reshape(sh)
 def altura(x,y,dr=None):
-    x,y=np.asarray(x,float),np.asarray(y,float); M=maps(); lod=lambda a,b:1. if dr is None else ss_(b,a,dr); d=np.hypot(x,y); pl=ss_(18,90,d); h=_s(M[3][1],M[3][0],M[3][2],x+900,y-400)*ss_(120,900,d)*.9; h=h+_s(M[2][1],M[2][0],M[2][2],x+133,y+71)*(.10+.90*pl)*lod(4,14); h=h+_s(M[1][1],M[1][0],M[1][2],x,y)*(.30+.70*pl)*lod(.7,2.6); mo=montes(x,y); h=h+mo+ss_(40,400,mo)*(17*_s(M[3][1],M[3][0],.9,x*1.1+300,y*1.1)/9+1.5*_s(M[2][1],M[2][0],.3,x*.55,y*.55))
+    x,y=np.asarray(x,float),np.asarray(y,float); M=maps(); lod=lambda a,b:1. if dr is None else ss_(b,a,dr); d=np.hypot(x,y); pl=ss_(18,90,d); le=ss_(1500,300,d)
+    h=montes(x,y)*ss_(230,1500,d); h=h+_s(M[2][1],M[2][0],M[2][2],x+133,y+71)*(.10+.75*pl)*lod(4,14)*(.80+.20*le); h=h+_s(M[1][1],M[1][0],M[1][2],x,y)*(.30+.70*pl)*lod(.7,2.6); h=h+_s(M[3][1],M[3][0],.9,x*1.1+300,y*1.1)*.34*ss_(300,1100,d)
     h=h+_s(M[0][1],M[0][0],M[0][2],x,y)*lod(.06,.30)
     return h-(x*x+y*y)/(2*1737400.)-.0
 def con_huellas(x,y,h):

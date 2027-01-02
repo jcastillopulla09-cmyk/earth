@@ -1,6 +1,6 @@
 """Parte 2: render de elementos -> cache/p2/. Uso: p2_r3d.py trabajo [paso] [resto] [--quick=.4]"""
-import sys,os; sys.path.insert(0,'scripts'); import r3d as R; from r3d import *; import p2_plan as Q, hls, astro, luna; from p2_plan import *; from util import *
-R.OUT=OUT=os.path.abspath('cache/p2q' if R.QUICK else 'cache/p2')+'/'; os.makedirs(OUT,exist_ok=True); qk=R.QUICK>0
+import sys,os; sys.path.insert(0,'scripts'); import r3d as R; from r3d import *; import p2_plan as Q, hls, astro, luna, pbr; from p2_plan import *; from util import *
+R.OUT=OUT=os.path.abspath(os.environ.get('SALIDA') or ('cache/p2q' if R.QUICK else 'cache/p2'))+'/'; os.makedirs(OUT,exist_ok=True); qk=R.QUICK>0
 _cam=R.cam
 def cam(C):
     _cam(C); d=s.camera.data; d.shift_x=(C.W/2-C.cx)/C.W; d.shift_y=(C.cy-C.H/2)/C.W; return C
@@ -16,15 +16,27 @@ def profundidad(nm,C):
     f=OUT+nm+'.exr'
     if os.path.exists(f) and not R.FORCE: return
     m,n,out=material('prof'); n.set(out.inputs[0],n.new('ShaderNodeEmission',{0:n.new('ShaderNodeCameraData').outputs['View Z Depth'],1:1.})); vl=bpy.context.view_layer; vl.material_override=m; C2=C.scaled(R.QUICK) if qk else C; R.cam(C2); setup(s,C2.W,C2.H,1); s.cycles.use_denoising=False; s.cycles.use_adaptive_sampling=False; s.cycles.max_bounces=0; s.render.use_border=False; s.render.film_transparent=True; s.render.filter_size=.01; i=s.render.image_settings; i.file_format='OPEN_EXR'; i.color_depth='32'; s.render.filepath=f; bpy.ops.render.render(write_still=True); vl.material_override=None; i.color_depth='16'; s.render.filter_size=1.3; print('EL',nm,flush=True)
-def j_vista():
+def j_vastro():
+    j_vista(True)
+def j_vorb():
+    """Prueba: tanquera de acero acoplada a la nave lunar blanca."""
+    s2,m2=dos_naves(); R.space(down=tuple(Q.DN_S),k=1.0,hz=.24); R.sun(Q.SUN_S,5.2)
+    for nm,C,t in(('vo6',Q.cam_s6(18.4),18.4),('vo7',Q.cam_s7(20.9),20.96),('vo8',Q.cam_s8(25.),25.)): pon2(s2,t); R.show(K('HLS')+K('SHIP2')); R.rnd(nm,C,14,True,thr=.05)
+def j_vista(solo=False):
     """Prueba de modelos: nave lunar y astronauta en un fondo neutro."""
     limpia(); hls.build(M,c,jaula=12.); A=astro.mats()
-    for i,(k,ph) in enumerate((('mira',0),('paso',.05),('senal',0))): o=astro.build(f'as{i}',c,A,k,ph); o.location=(100+i*1.3,0,0); o.rotation_euler[2]=(math.pi,math.pi*.62,0)[i]
+    for i,(k,ph) in enumerate((('mira',0),('paso',.05),('senal',(1.,.3)))): o=astro.build(f'as{i}',c,A,k,ph,rojo=i==2); o.location=(100+i*1.3,0,0); o.rotation_euler[2]=(math.pi,math.pi*.62,0)[i]
     black((.012,.013,.016)); R.sun(nrm([-.8,-.5,.5]),5.); g=Batch(); g.box((0,0,-.05),(600,600,.1)); g.out('piso',c,simple('piso',(.14,.14,.135),.9)); R.show([o for o in O if o.type=='MESH'])
-    R.rnd('v_astro',Cam((101.3,-7,1.3),(101.3,0,1.02),60,1400,1000),40,False); R.rnd('v_hls',Cam((-20,-95,20),(0,0,27),50,1000,1700),32,False); R.rnd('v_hls2',Cam((-8,-26,26),(0,0,29),30,1000,1000),32,False)
+    pbr_luna(); R.rnd("v_astro",Cam((101.3,-7,1.3),(101.3,0,1.02),60,1400,1000),40,False)
+    if solo: return
+    R.rnd('v_hls',Cam((-20,-95,20),(0,0,27),50,1000,1700),32,False); R.rnd('v_hls2',Cam((-8,-26,26),(0,0,29),30,1000,1000),32,False)
+def pbr_luna():
+    """Capas escaneadas sobre suelo, rocas, nave lunar y trajes."""
+    A=pbr.aplicar; A('regolito','regolito',.5,.55,.0,.0035,'pos',1.3,16.); A('regolito','macro',3.1,.45,.0,.012,'pos',7.3,70.); A('roca','roca',1.1,.75,.0,.035,'pos',.31)
+    A('blanco_hls','chapa',4.6,.30,.5,.004); A('blanco_hls','manchas',2.3,.5,.9,.0008); [A(m_,'tela',.16,.45,.3,.0009,'rest') for m_ in('traje','traje_guante','traje_refuerzo','traje_rojo')]; A('traje_duro','manchas',.55,.6,.8,.0006); A('traje_duro','tela',.22,.4,.3,.0009); A('mli','manchas',.8,.5,.6,.004)
 def luna_set(C,az,jaula=None,hw=.70,claro=(),nr=5200,el=-math.pi/2,r0=1.1):
     """Suelo, rocas y nave lunar para la camara C (az: rumbo de la vista)."""
-    limpia(); noche(); z0=float(np.mean(luna.altura(6.35*np.cos(np.arange(6)*math.pi/3),6.35*np.sin(np.arange(6)*math.pi/3)))); sm=luna.suelo_mat(); luna.malla(c,C,sm,az,hw,*((750,2.) if qk else (1900,.75)),r0=r0); luna.rocas(c,luna.roca_mat(),C.c[0],C.c[1],1800 if qk else nr,claro=claro); h=hls.build(M,c,el,jaula); h.location.z+=z0; return h
+    limpia(); noche(); z0=float(np.mean(luna.altura(7.45*np.cos(np.arange(6)*math.pi/3),7.45*np.sin(np.arange(6)*math.pi/3)))); sm=luna.suelo_mat(); luna.malla(c,C,sm,az,hw,*((750,2.) if qk else (1900,.75)),r0=r0); luna.rocas(c,luna.roca_mat(),C.c[0],C.c[1],1800 if qk else nr,claro=claro); h=hls.build(M,c,el,jaula); h.location.z+=z0; pbr_luna(); return h
 def ast(nm,A,kind,x,y,rum,ph=0.):
     """rum: rumbo (0 = +Y)."""
     o=astro.build(nm,c,A,kind,ph); o.location=(x,y,float(luna.altura(np.array([x]),np.array([y]))[0])); o.rotation_euler[2]=rum; return o
@@ -34,6 +46,9 @@ def parche(nm,C,pts,spp=24):
     R.rnd(nm,C,spp,False,pts,pad=14,bounces=3)
 def cerca(x,y,rx=1.,sh=9.):
     z=float(luna.altura(np.array([x]),np.array([y]))[0]); return np.array([(x+a,y+b,z+d) for a in(-rx,rx) for b in(-.8,.8) for d in(-.15,2.15)]+[(x+sh,y+sh*.33,z),(x+sh,y-.2,z)])
+def j_vsitio():
+    """Compara emplazamientos: misma nave, camaras de S2 y S11."""
+    C=Q.cam_l1(1.15); luna_set(C,math.pi/2,24.9); R.show(TODO()); R.rnd('v1',C,24,False,bounces=3); C=Q.cam_l2(1.15); luna_set(C,math.atan2(41.5,9.1),9.5); R.show(TODO()); R.rnd('v2',C,24,False,bounces=3)
 def j_luna1():
     C=Q.cam_l1(1.15); luna.huellas([(.5,-64.5),(-.1,-61.4),(-.95,-57.4)],.62,1); luna.huellas([(2.6,-64),(2.2,-55),(1.9,-47.)],.66,2); luna.huellas([(-2.2,-44),(-.6,-30),(.2,-8)],.64,3)
     luna_set(C,math.pi/2,24.9,claro=((-.95,-57.4,.7),(0,-62.,1.2),(-.3,-60,.5),(1.9,-46,.5))); A=astro.mats(); ast('A1',A,'mira',-.95,-57.3,.05); a1=K('A1_raiz'); base=[o for o in TODO() if o not in a1]; R.show(base,(),a1); R.rnd('l1',C,44,False,bounces=4); R.show(base); profundidad('l1_z',C); R.show(a1,(),base); R.rnd('l1_a',C,40,True,np.array([(-.95+a,-57.3+b_,z) for a in(-.6,.6) for b_ in(-.5,.5) for z in(-.6,2.4)]),bounces=4); R.show(base,(),a1)
@@ -53,13 +68,24 @@ def j_luna2():
 def j_luna3():
     C=Q.cam_l3(1.1); luna_set(C,math.atan2(560,70),14.,hw=.16,r0=60.); A=astro.mats(); ast('A1',A,'mira',-14.5,-22,-.5); ast('A2',A,'pie',-18.5,-20,-1.1); R.show(TODO()); R.rnd('l3',C,48,True,bounces=4); profundidad('l3_z',C)
 def dos_naves():
-    import acople as AC; AC.mats(M); [bpy.data.objects.remove(o) for o in list(O['BOOSTER'].children_recursive)+[O['BOOSTER']]]; sh.matrix_world=Matrix(); vehicle.set_wear(sh,soot=.03); s2=AC.copia(sh,c); m1=AC.equipo('AC1',M,c,sh,False); m2=AC.equipo('AC2',M,c,s2,True); bpy.context.view_layer.update(); return s2,m2
+    """Nave lunar blanca (receptora, en el origen) y Starship tanquera de acero y losetas."""
+    import acople as AC; AC.mats(M); [bpy.data.objects.remove(o) for o in list(O['BOOSTER'].children_recursive)+[O['BOOSTER']]]; sh.matrix_world=Matrix(); vehicle.set_wear(sh,soot=.03); s2=AC.copia(sh,c); [bpy.data.objects.remove(o) for o in list(sh.children_recursive)+[sh]]
+    h=hls.build(M,c,-math.pi/2+.35,17.,True); AC.equipo('AC1',M,c,h,False); m2=AC.equipo('AC2',M,c,s2,True); pbr_naves(); bpy.context.view_layer.update(); return s2,m2
+def pbr_naves():
+    """Chapa cepillada, manchas y roces escaneados sobre aceros, pintura, losetas y mecanismos."""
+    A=pbr.aplicar; L=[m.name for m in bpy.data.materials]
+    for m in L:
+        if m.startswith('inox') or m in('acero','acero_tps','casco') or (m.startswith('acero') and m not in('acero_rejilla',)): A(m,'manchas',3.1,.35,1.1,.0010); A(m,'cepillado',1.4,.45,.35,.0005)
+    A('losetas','mate',.9,.50,.5,.0012); A('losetas','manchas',5.2,.6,.7,.0006); A('blanco_hls','chapa',4.6,.30,.5,.004); A('blanco_hls','manchas',2.3,.5,.9,.0008); A('solar_hls','manchas',1.7,.3,.6,.0003)
+    for m,e in(('acople_caja',1.1),('acople_tapa',.8),('acople_cono',.6),('acople_negro',.7)): A(m,'chapa',e*2.2,.45,.6,.0016); A(m,'manchas',e,.45,.9,.0005)
+    for m in('acople_mli','mli'): A(m,'manchas',.7,.5,.6,.006)
+    for m in('raptor_cabezal','negro_mecanico','acero_oscuro','placa_motores','tobera_ext'): A(m,'mate',.5,.5,.6,.0012)
 def pon2(s2,t): q=Q.nave2(t); s2.matrix_world=Matrix.Translation((q['x'],q['y'],q['z']+25))@Matrix.Rotation(math.radians(q['rx']),4,'X')@Matrix.Rotation(math.radians(q['ry']),4,'Y')@Matrix.Translation((0,0,-25))@Matrix.Rotation(math.pi,4,'Z'); bpy.context.view_layer.update()
 def orb(nm,cam,a,b,st,sc,spp,juntas=True):
     s2,m2=dos_naves(); R.space(down=tuple(Q.DN_S),k=1.0,hz=.24); R.sun(Q.SUN_S,5.2)
     for f in range(round(a*30),round(b*30)+1,max(1,round((b-a)*30)//2) if qk else st):
         if not qk and (f//st)%R.STEP!=R.OFF: continue
-        t=f/30; pon2(s2,t); R.show(K('SHIP')+K('SHIP2')); R.rnd(f'{nm}_{f:04d}',cam(t).scaled(sc),spp,True,thr=.03)
+        t=f/30; pon2(s2,t); R.show(K('HLS')+K('SHIP2')); R.rnd(f'{nm}_{f:04d}',cam(t).scaled(sc),spp,True,thr=.03)
 def j_s6(): orb('s6',Q.cam_s6,15.9,19.7,3,.8,13)
 def j_s7(): orb('s7',Q.cam_s7,19.3,22.3,2,.85,16)
 def j_s8(): orb('s8',Q.cam_s8,21.9,28.7,4,.8,13)
