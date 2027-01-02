@@ -1,5 +1,5 @@
 """Compositor v2 en luz lineal: placas EXR + humo 3D + llamas + Tierra + revelado AgX. Uso: comp.py cuadro t... | tramo a b"""
-import sys,os,json,math,glob; sys.path.insert(0,'scripts'); from fx2 import *; import plan as P; from plan import *; import sims; from collections import OrderedDict
+import sys,os,json,math,glob; sys.path.insert(0,'scripts'); from fx2 import *; import plan as P; from plan import *; import sims; from collections import OrderedDict; from scipy.ndimage import gaussian_filter as GF_
 from functools import lru_cache
 D=f'{R0}/cache/e2/'; ENG=json.load(open(f'{R0}/cache/eng.json')); EB=np.array([ENG[f'B_motor_{i:02d}'] for i in range(1,34)]); ES=np.array([ENG[f'S_motor_{i}'] for i in(1,2,3)]+[ENG[f'S_motor_vac_{i}'] for i in(4,5,6)])
 QK=float(os.environ.get('QK','1')); QD=os.environ.get('QD')
@@ -107,12 +107,13 @@ def firelit(M,z,Mc=None):
     fm=firemap(M,z); tw=warp(E('t_tor'),M)[...,3]; y=M[1,1]*CTP.pr((0,0,64.))[1]+M[1,2]; g=np.clip((np.arange(H,dtype=np.float32)[:,None]-y)/14,0,1); m=np.maximum(tw,g)[...,None]
     if Mc is None: return fm*m,None
     s_=lambda a:cv2.GaussianBlur(cv2.resize(a,(W//4,H//4),interpolation=cv2.INTER_AREA),(0,0),7); a=(warp(E('t_af_8'),M)[...,3]+warp(E('t_an_8'),M)[...,3]+warp(E('t_car'),M)[...,3]).clip(0,1); q=s_(fm*(1-m)*a[...,None])/(s_(a*(1-m[...,0]))[...,None]+.02); dy=Mc[1,2]-M[1,2]; q=cv2.warpAffine(cv2.resize(q,(W,H)),np.float32([[1,0,0],[0,1,dy]]),(W,H)); return fm*m,q
-def smoke(sim,fr,M,q,lights=(),fire=0.,sigma=.4,ero=.5,ns=.35,split=None,f=.5,sun=SUNV,sc=SC,sky=SKY,gr=GRD,alb=(.97,.975,.98),cam=None,step=None,warp=None,fina=0.,sem=None,per=1.2):
+def smoke(sim,fr,M,q,lights=(),fire=0.,sigma=.4,ero=.5,ns=.35,split=None,f=.5,sun=SUNV,sc=SC,sky=SKY,gr=GRD,alb=(.97,.975,.98),cam=None,step=None,warp=None,fina=0.,sem=None,per=1.2,suave=0.):
     """Humo volumetrico: devuelve (detras, delante) respecto al plano del cohete."""
     nn,dx,o=sims.META[sim]; N=len(glob.glob(f'{R0}/cache/sim/{sim}/*.z')); i=int(np.clip(fr,0,max(N-1,0)));
     if N==0 or fr<0: z_=np.zeros((H,W,4),np.float32); return z_ if split is None else (z_,z_)
     d,v=sims.load(sim,i); w_=float(np.clip(fr,0,max(N-1,0)))-i; cam=cam or vcam(M,f)
     if w_>.02 and i+1<N: d1,v1=sims.load(sim,i+1); d=np.clip(np.rint(d*np.float32(1-w_)+d1*np.float32(w_)),0,255).astype(np.uint8); v=np.rint(v*np.float32(1-w_)+v1*np.float32(w_)).astype(np.int8)      # mezcla entre pasos de la simulacion: el humo avanza en cada cuadro
+    if suave>0: v=np.rint(GF_(v.astype(np.float32),(suave,suave,suave,0))*1.).clip(-127,127).astype(np.int8)                       # velocidad sin quiebres de malla
     if sim=='motor':   # despeja el aire pegado al lente
         z_,y_,x_=(np.arange(n)*dx for n in d.shape); q=np.sqrt((x_[None,None]+o[0]-cam.c[0])**2+(y_[None,:,None]+o[1]-cam.c[1])**2+(z_[:,None,None]+o[2]-cam.c[2])**2); d=(d*np.clip((q-4.)/7.,0,1)**1.5).astype(d.dtype)
     k_=0; kw=dict(sun=sun,sun_c=sc,sky=sky,ground=gr,sigma=sigma,ero=ero,ns=ns,phase=(fr/30/per)%1,period=per,lights=lights,fire=fire,albedo=alb,seed=int(fr)%97 if sem is None else sem,step=step,warp=warp,fina=fina)

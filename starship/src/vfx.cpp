@@ -117,8 +117,9 @@ extern "C" void vol_render(const uint8_t*D8,const int8_t*VL,int nx,int ny,int nz
      // detalle llevado por la corriente en dos fases: deformacion de dominio + erosion tipo coliflor
      float vX=cl(x*.5f,0,vx-1.001f),vY=cl(y*.5f,0,vy-1.001f),vZ=cl(z*.5f,0,vz-1.001f);int i=vX,j=vY,k=vZ;float fa=vX-i,fb=vY-j,fc=vZ-k;V3 v;for(int m=0;m<8;m++){const int8_t*q=VL+3*((size_t)(i+(m&1))+vx*((j+((m>>1)&1))+(size_t)vy*(k+(m>>2))));float w=((m&1)?fa:1-fa)*((m&2)?fb:1-fb)*((m&4)?fc:1-fc)*.5f;v=v+V3(q[0],q[1],q[2])*w;}float out=0,nn_=0;
      for(int m=0;m<2;m++){float f=fmodf(ph+m*.5f,1.f),w=1-fabsf(2*f-1);if(w<.02f)continue;V3 c=(p-v*((f-.5f)*pe))*ns+V3(m*37.f,m*11.f,m*71.f);
-       V3 cw=c*.42f;float X=x,Y_=y,Z=z;if(wa>0){float s=wa/dx;X+=s*(tx(cw.x+9,cw.y,cw.z)+.45f*tx(c.x+3,c.y+19,c.z));Y_+=s*(tx(cw.x,cw.y+23,cw.z)+.45f*tx(c.x+41,c.y,c.z+5));Z+=s*.8f*(tx(cw.x,cw.y,cw.z+51)+.45f*tx(c.x,c.y+7,c.z+29));Z=max(Z,.01f);}
-       float d=smp(D,nx,ny,nz,X,Y_,Z);if(d<.003f)continue;float n=.55f*fabsf(tx(c.x,c.y,c.z))+.38f*fabsf(tx(c.x*2.1f,c.y*2.1f,c.z*2.1f))+.27f*fabsf(tx(c.x*4.3f+9,c.y*4.3f,c.z*4.3f))+.16f*fabsf(tx(c.x*8.9f+9,c.y*8.9f,c.z*8.9f));
+       auto rt=[](V3 q){return V3(.80f*q.y+.60f*q.z,-.80f*q.x+.36f*q.y-.48f*q.z,-.60f*q.x-.48f*q.y+.64f*q.z);};c=rt(c);V3 cw=rt(c)*.42f,c2_=rt(c)*2.1f,c3_=rt(c2_)*2.05f,c4_=rt(c3_)*2.07f;      // cada octava girada: sin patron de malla
+       float X=x,Y_=y,Z=z;if(wa>0){float s=wa/dx;X+=s*(tx(cw.x+9,cw.y,cw.z)+.45f*tx(c.x+3,c.y+19,c.z));Y_+=s*(tx(cw.x,cw.y+23,cw.z)+.45f*tx(c.x+41,c.y,c.z+5));Z+=s*.8f*(tx(cw.x,cw.y,cw.z+51)+.45f*tx(c.x,c.y+7,c.z+29));Z=max(Z,.01f);}
+       float d=smp(D,nx,ny,nz,X,Y_,Z);if(d<.003f)continue;float n=.55f*fabsf(tx(c.x,c.y,c.z))+.38f*fabsf(tx(c2_.x,c2_.y,c2_.z))+.27f*fabsf(tx(c3_.x+9,c3_.y,c3_.z))+.16f*fabsf(tx(c4_.x+9,c4_.y,c4_.z));
        float edge=1-ss(.10f,1.30f,d);float e=d-ero*(.18f+.82f*edge)*(.62f-1.05f*n);e=min(e,d*2.2f);if(e>0){out+=w*e*1.25f;}nn_+=w*n;}
      cr=nn_;return out;};
   float st=par[1];V3 b1=o+V3(nx*dx,ny*dx,nz*dx);
@@ -140,12 +141,12 @@ extern "C" void plume_render(int n,const float*pl,const float*cam,int W,int H,fl
   #pragma omp parallel for schedule(dynamic,8)
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){float*O=out+3*((size_t)y*W+x);V3 d=C.ray(x+.5f,y+.5f);d=nrm(d);float zmax=depth?depth[(size_t)y*W+x]:1e9f;V3 acc;float jit=rnd((uint32_t)(y*W+x)+(uint32_t)(time*977)*131u);
     for(int q=0;q<n;q++){const float*e=pl+16*q;float I=e[8];if(I<=0)continue;V3 p(e[0],e[1],e[2]),a(e[3],e[4],e[5]);float r=e[6],L=e[7],ap=e[11],dia=e[12];int ty=(int)e[9];float Rm=r*(1+ap)*2.4f;
-      V3 b=cross(fabsf(a.z)>.9f?V3(1,0,0):V3(0,0,1),a);b=nrm(b);V3 c=cross(a,b);V3 w=C.c-p;
+      V3 b=cross(fabsf(a.z)>.9f?V3(1,0,0):V3(0,0,1),a);b=nrm(b);V3 c=cross(a,b);V3 w=C.c-p;float hp=sqrtf(dot(w,w))/C.F/(r*.9f);float a1=exp(-hp*hp*9.6f*1.6f),a2=exp(-hp*hp*59.f*1.6f);      // apaga el ruido mas fino que un pixel
       // cilindro envolvente (cono): tramo del rayo
       float da=dot(d,a),wa=dot(w,a);V3 dp=d-a*da,wp=w-a*wa;float A=dot(dp,dp),B=dot(dp,wp),Q=dot(wp,wp)-Rm*Rm;float t0,t1;if(A<1e-8f){if(Q>0)continue;t0=0;t1=1e9;}else{float D=B*B-A*Q;if(D<0)continue;D=sqrtf(D);t0=(-B-D)/A;t1=(-B+D)/A;}
       if(fabsf(da)>1e-6f){float s0=(-r*.2f-wa)/da,s1=(L-wa)/da;if(s0>s1)swap(s0,s1);t0=max(t0,s0);t1=min(t1,s1);}t0=max(t0,0.f);t1=min(t1,zmax);if(t1<=t0)continue;
       int N=samples;float dt=(t1-t0)/N;V3 em;for(int i=0;i<N;i++){float t=t0+(i+jit)*dt;V3 P=C.c+d*t;if(P.z<zg)continue;V3 v=P-p;float s=dot(v,a);if(s<0)continue;float u=s/L;float vb=dot(v,b),vc=dot(v,c);float R=r*(1+ap*(ty==1?powf(u,.55f):u));
-        float sp=ty==1?90.f:150.f;float ns=1.f/(r*.9f);float k=0,k2=0;for(int m=0;m<2;m++){float tt=time+shutter*(m*.5f);float al=(s-sp*tt)*ns;k+=.5f*tx(vb*ns*3.1f+e[10]*13,vc*ns*3.1f+e[10]*5,al*.9f);k2+=.5f*tx(vb*ns*7.7f+e[10]*3,vc*ns*7.7f,al*2.4f+31);}
+        float sp=ty==1?90.f:150.f;float ns=1.f/(r*.9f);float k=0,k2=0;for(int m=0;m<2;m++){float tt=time+shutter*(m*.5f);float al=(s-sp*tt)*ns;k+=.5f*tx(vb*ns*3.1f+e[10]*13,vc*ns*3.1f+e[10]*5,al*.9f);k2+=.5f*tx(vb*ns*7.7f+e[10]*3,vc*ns*7.7f,al*2.4f+31);}k*=a1;k2*=a2;
         float wob=(.03f+.42f*u)*(ty==1?.35f:1.f);float ro=sqrtf(vb*vb+vc*vc)/R;float rn=ro*(1+wob*(k*.75f+k2*.40f));if(rn>2.3f)continue;
         float fin=ss(1.f,.45f,u);float core,sh,mid;V3 E;
         if(ty==1){float f=1/((1+3.2f*u)*(1+3.2f*u));core=exp(-rn*rn*5.5f)*exp(-u*5);mid=exp(-rn*rn*1.6f)*f*fin;sh=exp(-powf((rn-1.f)/.22f,2))*f*fin;core*=fin;E=V3(1.0f,.98f,1.25f)*(core*3.0f)+V3(.30f,.42f,1.0f)*(mid*.55f)+V3(.62f,.40f,1.0f)*(sh*.30f);}
