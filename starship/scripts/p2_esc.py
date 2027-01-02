@@ -41,7 +41,7 @@ def sS3(t):
     for i,(zz,sd,n) in enumerate(((14+52,1,26),(14+70.5,2,30),(14+27,3,18),(14+98,4,20))): P+=fuente(C1,np.array([0,0,zz])-Q.LD*4.5-Q.FD*1.5,t,n,4.2,wind*(1+.25*i),.8,7.,.34,(1.05,.94,.84),sd,.55,(0,0,-.5))
     P+=fuente(C1,np.array([0,0,11.])+Q.LD*3,t,26,5.,Q.LD*2.4+np.array([0,0,.5]),2.,10.,.26,(.90,.82,.74),9,.8); img=bocanadas(img,P)
     zz=_g('fl_zd',lambda:np.minimum(suelo_z(Q.cam_fl1(.5)),3e4)); img=aplica(img,np.minimum(coc(zz,600.,850.),.3))
-    return img,dict(tono='florida',expo=.80,con=.24,sat=1.10)
+    img=grad(img,(1,1,1),(1.62,1.68,1.48),hy+300,hy+820); return img,dict(tono='florida',expo=.86,con=.17,sat=1.13)
 _gc={}
 def suelo_z(C):
     """Profundidad del plano del suelo (para mover la camara sin deformar)."""
