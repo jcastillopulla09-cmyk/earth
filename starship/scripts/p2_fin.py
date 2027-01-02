@@ -4,6 +4,16 @@ import p2_plan as Q, p2_esc as S; from p2_plan import *
 from p2_esc import _g,bocanadas,rcs
 TAU=2*math.pi; ZB=2.95                                   # altura del faldon posado
 # ------------------------------------------------ llegada sobre el horizonte (fondo: foto del Apolo 11, AS11-44-6552)
+def chorro_vacio(C,E,ax,t,on,f=.5):
+    """Escape en el vacio: nucleo corto y brillante en cada tobera, abanico azulado que se abre y se desvanece sin borde."""
+    h,w=int(H*f),int(W*f); Y,X=np.mgrid[0:h,0:w].astype(np.float32); X/=f; Y/=f; out=np.zeros((h,w,3),np.float32); ax=np.asarray(ax,float); E=np.asarray(E)
+    def eje(p):
+        a,b=C.pr(p),C.pr(p+ax*8.); d=np.array([b[0]-a[0],b[1]-a[1]]); L=np.hypot(*d); d/=L; return (((X-a[0])*d[0]+(Y-a[1])*d[1])/(L/8.)).astype(np.float32),(((Y-a[1])*d[0]-(X-a[0])*d[1])/(C.F/a[2])).astype(np.float32)
+    for i,p in enumerate(E):
+        s,l=eje(p); s=s+.35; v=np.clip(s*2.2,0,1); q=np.maximum(s,0); wc=.62+q*.085; wf=.70+q*.36; u=1+.05*math.sin(t*19+i*2.1)
+        out+=(v*u*np.exp(-q/3.4)*np.exp(-(l/wc)**2*2.2))[...,None]*np.float32((2.6,2.45,2.6)); out+=(v*(.70/wf)**1.35*np.exp(-q/26.)*np.exp(-(l/wf)**2*1.9)*(1+.10*np.sin(l/wf*7+i*1.7+t*3.1)))[...,None]*np.float32((.30,.38,.66))
+    s,l=eje(E.mean(0)); q=np.maximum(s,0); wh=4.2+q*.62; out+=(np.clip(s*.8+.4,0,1)*(4.2/wh)**1.5*np.exp(-q/34.)*np.exp(-(l/wh)**2*2.))[...,None]*np.float32((.085,.115,.235))
+    return np.maximum(cv2.resize(out*on,(W,H),interpolation=cv2.INTER_CUBIC),0)
 def sS9(t):
     u=(t-27.95)/3.8
     def carga():
@@ -12,7 +22,7 @@ def sS9(t):
     M=np.float32([[k,0,gx+440-px*k+s_[0]],[0,k,gy-py*k+s_[1]]]); img=cv2.warpAffine(f,M,(W,H),flags=cv2.INTER_AREA,borderMode=cv2.BORDER_REFLECT_101); M2=M.copy(); M2[0,2]+=x0*k; M2[1,2]+=y0*k-26*u; img=np.maximum(img,cv2.warpAffine(e,M2,(W,H),flags=cv2.INTER_AREA)*1.25); Y=np.arange(H,dtype=np.float32)[:,None,None]; img=img*np.where(Y>gy+20,1.75,1.5)
     img=disco(np.ascontiguousarray(np.float32(img)),2.6)
     d=(lerp(46,-6,u)+s_[0]+5*math.sin(t*.9),lerp(210,168,u)+s_[1]); C=cam2(Q.hls9(t),d); el=aen(entre('l9',t,837,8,(W,H)),[[1,0,d[0]],[0,1,d[1]]]); on=ease(29.05,29.35,t)
-    if on>0: pl=jets(T4(0,0,.3),ES,30,7.5*on,r=.9,fl=.10,t=t,ap=3.4,dia=.4,col=(1.,.86,.82),far=0); fl=plumes(pl,C,t); img=img+fl
+    if on>0: M_=T4(0,0,.3); img=img+chorro_vacio(C,A.xf(M_,ES),-M_[:3,2],t,on)
     img=over(img,el); img=rcs(img,C,t,[(28.5,(-4.5,-2,44),(-.9,-.5,0)),(28.9,(4.4,-2,8),(.9,-.5,0)),(30.4,(-4.5,-2,8),(-.9,-.6,0))])
     return img,dict(tono='orbita',expo=1.08,con=.10,sat=1.06,streak=.04)
 # ------------------------------------------------ alunizaje
