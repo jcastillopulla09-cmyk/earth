@@ -46,7 +46,7 @@ def montes(x,y):
     s,i0,j0,az=SITIOS[int(os.environ.get('SITIO','0'))]
     if _DEM is None: a=cv2.imread(f'cache/lola/{s}.tif',-1).astype(f32); a=np.nan_to_num(a,nan=float(np.nanmedian(a))); _DEM=cv2.GaussianBlur(a,(0,0),.9); _DEM-=_DEM[i0-3:i0+4,j0-3:j0+4].mean()
     t=math.radians(az+GIRO); c,sn=math.cos(t),math.sin(t); j=(j0+(y*c-x*sn)/5.).astype(f32); i=(i0+(y*sn+x*c)/5.).astype(f32); sh=j.shape; j,i=j.ravel(),i.ravel(); o=np.empty(j.size,f32); w=32000
-    for k in range(0,j.size,w): o[k:k+w]=cv2.remap(_DEM,j[k:k+w][None],i[k:k+w][None],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)[0]
+    for k in range(0,j.size,w): o[k:k+w]=cv2.remap(_DEM,j[k:k+w][None],i[k:k+w][None],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT_101)[0]   # fuera del mapa: el relieve continua en espejo, nunca estirado
     return o.reshape(sh)
 def altura(x,y,dr=None):
     x,y=np.asarray(x,float),np.asarray(y,float); M=maps(); lod=lambda a,b:1. if dr is None else ss_(b,a,dr); d=np.hypot(x,y); pl=ss_(18,90,d); le=ss_(1500,300,d)
@@ -59,10 +59,11 @@ def con_huellas(x,y,h):
         if not m.any(): continue
         u=(x[m]-a)*math.cos(an)+(y[m]-b)*math.sin(an); v=-(x[m]-a)*math.sin(an)+(y[m]-b)*math.cos(an); w=.078*(1+.13*np.cos(u*17-1.0)); q=(np.abs(u/.175)**3.2+np.abs(v/w)**2.6)**(1/2.9); i=ss_(1.22,.80,q); tr=.0055*(.5+.5*np.sin(u*2*math.pi/.030))*ss_(.95,.7,q); rb=.0055*np.exp(-((q-1.38)/.24)**2)*(1+.5*np.sin(v*60+u*41)); h[m]=h[m]-i*(.019-tr)+rb
     return h
+FINO=None                                                # (desde, hasta, paso): ladera visible con malla mas fina
 def anillos(F,hc,r0,r1=14000,px=.8,mont=15.):
     """Radios con paso proyectado constante en pantalla y tope para las laderas lejanas."""
     o=[r0]
-    while o[-1]<r1: q=o[-1]; o.append(q+min(max(px*q*q/(F*hc),.0035*q/2.2 if q<8 else 0),mont if q>1500 else 6.))
+    while o[-1]<r1: q=o[-1]; o.append(q+min(max(px*q*q/(F*hc),.0035*q/2.2 if q<8 else 0),(FINO[2] if FINO and FINO[0]<q<FINO[1] else mont) if q>1500 else 6.))
     return np.array(o)
 def malla(c,C,mat,az,hw,na=1500,px=.8,r0=1.):
     """Malla polar: fina en el cono de vista, gruesa alrededor (sombras y rebote)."""
