@@ -7,7 +7,17 @@ def shake(t,amp=3.,seed=0.):
 def vib(t,a):
     """Vibracion continua y limitada en frecuencia (la de la parte 1 era ruido por cuadro y se percibia como lag)."""
     g=lambda s:math.sin(t*9.7+s*1.9)*.5+math.sin(t*14.9+s*4.3)*.32+math.sin(t*19.1+s*2.7)*.16; return np.array([g(1.),g(2.6)])*a
-A.shake=shake; A.vib=vib
+_sw=None
+def shimmer(img,t,amp,mask=None,sc=1.):
+    """Ondulacion por aire caliente con avance continuo (sin saltos enteros de textura) y solo donde hay mascara."""
+    global _sw
+    if amp<=0 or mask is None: return img
+    if _sw is None:
+        r=np.random.default_rng(8); y,x=np.mgrid[0:512,0:512]; q=np.hypot(np.fft.fftfreq(512)[:,None],np.fft.rfftfreq(512)[None]); _sw=[]
+        for i in range(2): f=np.fft.irfft2(np.fft.rfft2(r.normal(0,1,(512,512)))*np.exp(-(q*13.)**2)*(q>.006),s=(512,512)); _sw.append((f/f.std()).astype(np.float32))
+    H_,W_=img.shape[:2]; f=lambda n,k,v:cv2.warpAffine(n,np.float32([[1/(6*sc*k),0,(37*k)%512],[0,1/(6*sc*k),(v*t)%512]]),(W_,H_),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_WRAP)
+    k=amp*mask; y,x=np.mgrid[0:H_,0:W_].astype(np.float32); return cv2.remap(img,x+(f(_sw[0],1.,20.)+.5*f(_sw[1],.6,27.))*k,y+.5*f(_sw[1],1.,22.)*k,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+A.shake=shake; A.vib=vib; A.shimmer=shimmer
 def X(n,sz=None,keep=14):
     if n in _k: _k.move_to_end(n); return _k[n]
     f=D2+n+'.exr'
