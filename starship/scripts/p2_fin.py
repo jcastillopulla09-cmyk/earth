@@ -55,8 +55,8 @@ def sS10(t):
 # ------------------------------------------------ caminata
 SZ2=(round(W*1.15),round(H*1.15))
 def sS11(t):
-    C0=Q.cam_l2(1.15); u=(t-35.8)/7.9; C1=Q.cam_l2(1.); C1.c=np.array([lerp(-7.57,-7.34,u),lerp(-41.47,-41.0,u),1.62+.02*u]); C1=cam2(C1,shake(t,2.2)); im=X('l2',SZ2)[...,:3]; z=prof('l2_z',SZ2,42.); tt=min(max(t,36.),43.5); w=sum(entre('l2w',min(tt+q,43.5),1080,2,SZ2) for q in(0.,.006,.012))/3; im=im*(1-w[...,3:4])+w[...,:3]; zz=_g('z2',lambda:z); zd=G.zcru('l2_z',SZ2); fz=int(np.clip(1080+2*round((tt*30-1080)/2),1080,1306)); wz=X(f'l2wz_{fz:04d}',SZ2)[...,0]; zd=np.where((wz>.1)&(wz<9e4),wz,zd); img,zd=S_par(im,zz,C0,C1,tt,zd); foc=1/lerp(1/42.,1/5.1,ease(36.35,37.15,t)*(1-ease(41.3,42.3,t))); img=aplica(img,coc(zd,foc,38.))
-    return img,dict(expo=1.60,con=.10,sat=1.06)
+    C0=Q.cam_l2(1.15); u=(t-35.8)/7.9; C1=Q.cam_l2(1.); C1.c=np.array([lerp(-7.57,-7.34,u),lerp(-41.47,-41.0,u),1.62+.02*u]); C1=cam2(C1,shake(t,2.2)); im=X('l2',SZ2)[...,:3]; z=prof('l2_z',SZ2,42.); tt=min(max(t,36.),43.5); w=sum(entre('l2w',min(tt+q,43.5),1080,2,SZ2) for q in(0.,.006,.012))/3; im=im*(1-w[...,3:4])+w[...,:3]; zz=_g('z2',lambda:z); zd=G.zcru('l2_z',SZ2); fz=int(np.clip(1080+2*round((tt*30-1080)/2),1080,1306)); wz=X(f'l2wz_{fz:04d}',SZ2)[...,0]; zd=np.where((wz>.1)&(wz<9e4),wz,zd); img,zd=S_par(im,zz,C0,C1,tt,zd); foc=1/lerp(1/42.,1/5.1,ease(36.35,37.15,t)*(1-ease(41.3,42.3,t))); img=aplica(img,coc(zd,foc,15.))
+    return img,dict(expo=1.78,con=.10,sat=1.06)
 def S_par(im,z,C0,C1,t,zs=None):
     """Paralaje con los astronautas como planos a su distancia."""
     z=z.copy()

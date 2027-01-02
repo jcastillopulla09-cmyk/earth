@@ -66,7 +66,7 @@ def zcru(n,sz,cielo=3e4):
 def sS2(t):
     C0=cam_l1(1.15); u=(t-2.1)/2.8; C1=cam_l1(1.); C1.c=np.array([lerp(-.10,.10,u),lerp(-63.1,-62.45,u),1.55+.02*u]); s_=shake(t,1.6); C1=cam2(C1,s_); im=X('l1',SZ1)[...,:3]; z=prof('l1_z',SZ1,60.); f=int(np.clip(2*round((t-2.1)*15),0,74))
     w=X(f'l1w_{f:04d}',SZ1); im=im*(1-w[...,3:4])+w[...,:3] if w[...,3].max()>0 else im; img,zz=paralaje(im,z,C0,C1,zs=zcru('l1_z',SZ1))
-    img=tierra_foto(img,C1,[.34,1.,.60],36,-76,1.5); foc=1/lerp(1/62.,1/5.75,ease(2.75,3.65,t)); img=aplica(img,coc(zz,foc,40.)); q=np.array([-.95,-57.3,1.1]); a,b=C0.pr(q),C1.pr(q); k=b[2] and (C1.F/b[2])/(C0.F/a[2]); el=aen(X('l1_a',SZ1),[[k,0,b[0]-k*a[0]],[0,k,b[1]-k*a[1]+.8*math.sin(t*2.1)]]); el=disco(np.ascontiguousarray(el),abs(40.*(1/foc-1/5.75))); return over(img,el),dict(expo=1.75,con=.10,sat=1.06)
+    img=tierra_foto(img,C1,[.34,1.,.60],36,-76,1.5); foc=1/lerp(1/62.,1/5.75,ease(2.75,3.65,t)); img=aplica(img,coc(zz,foc,15.)); q=np.array([-.95,-57.3,1.1]); a,b=C0.pr(q),C1.pr(q); k=b[2] and (C1.F/b[2])/(C0.F/a[2]); el=aen(X('l1_a',SZ1),[[k,0,b[0]-k*a[0]],[0,k,b[1]-k*a[1]+.8*math.sin(t*2.1)]]); el=disco(np.ascontiguousarray(el),abs(15.*(1/foc-1/5.75))); return over(img,el),dict(expo=1.95,con=.10,sat=1.06)
 def sS3(t): return np.zeros((H,W,3),np.float32),{}
 SC2=[(0,2.35,sS1),(2.35,4.7,sS2)]
 def lin(t):
