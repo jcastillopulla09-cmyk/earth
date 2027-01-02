@@ -2,7 +2,7 @@
 import sys,numpy as np,cv2,OpenEXR
 def L(p): 
     a=OpenEXR.File(p).channels(); a=a.get('RGBA') or a.get('RGB') or list(a.values())[0]; return np.asarray(a.pixels,np.float32)
-D='cache/e2q/' if sys.argv[1][0]=='q' else 'cache/e2/'; out,ex=sys.argv[2],float(sys.argv[3]); B=None
+D={'q':'cache/e2q/','e':'cache/e2/','p':'cache/p2/','t':'cache/p2q/'}[sys.argv[1][0]]; out,ex=sys.argv[2],float(sys.argv[3]); B=None
 for n in sys.argv[4:]:
     a=L(D+n+'.exr'); 
     if B is None: B=a[...,:3].copy(); H,W=B.shape[:2]; continue

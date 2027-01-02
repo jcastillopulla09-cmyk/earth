@@ -169,6 +169,7 @@ class Batch:
         self.add(V + np.asarray(c), F)
 
     def out(self, name, c, mat, smooth=False, parent=None, sharp=35):
+        if not self.V: return None
         return mesh(name, np.concatenate(self.V), [np.concatenate(v) for v in self.N.values()], c, mat, smooth, parent, sharp=sharp)
 
 
