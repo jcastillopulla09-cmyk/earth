@@ -44,7 +44,7 @@ def poner(im,t,k0=1.):
     k=fade(t,31.9,35.85)
     if k>0: iz(cv,'ASÍ SERÍA EL ALUNIZAJE',262,k)
     k=fade(t,37.3,43.2,.3,.3)
-    if k>0: iz(cv,'2028',285,k,112,N_,b'ExtraBold',0); iz(cv,'META DE LA NASA',372,k,34)
+    if k>0: iz(cv,'2028',285,k,112,N_,b'ExtraBold',0); iz(cv,'META DE LA NASA',370,k,29)
     k=smooth(t,45.75,46.3)*k0
     if k>0: puttext(cv,text([('Bitácora de Jairo',N_)],86),540,285,k); puttext(cv,text([('@bitacora_de_jairo',B_)],50,b'Bold'),540,378,k)
     subtitulo(cv,t,k0); return (np.clip(cv,0,1)*255+.5).astype(np.uint8)

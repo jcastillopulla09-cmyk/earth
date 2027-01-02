@@ -39,6 +39,7 @@ def nivel(t): u=ease(22.9,27.6,t); return lerp(.16,.84,u),lerp(.90,.22,u)       
 import plan as P0
 FD=-np.array([math.cos(P0.AZT),math.sin(P0.AZT),0.]); LD=np.array([FD[1],-FD[0],0.]); G3=lambda f,l,z=0.: FD*f+LD*l+np.array([0,0,z])
 def cam_fl(u,k=1.): return Cam(G3(lerp(-632,-568,u),lerp(-25,-9,u),lerp(103,97,u)),G3(0,lerp(-2,2,u),lerp(66,70,u)),92,round(W*k),round(H*k))
+def cam_fl1(u): c=cam_fl(-.02).c@FD; l=cam_fl(-.02).c@LD; return Cam(G3(lerp(c,-566,u),l,lerp(103.1,101.5,u)),G3(0,lerp(-2,-3.5,u),lerp(66,69.5,u)),92,W,H)
 def cam_lg(k=1.): return Cam(G3(-4300,10,8.5),G3(0,13,167),455,round(W*k),round(H*k))
 # ------------------------------------------------ llegada a la Luna (S9): nave casi horizontal frenando sobre el horizonte
 def hls9(t):
