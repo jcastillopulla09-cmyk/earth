@@ -1,6 +1,13 @@
 """Parte 2: compositor lineal. Uso: p2_comp.py cuadro t... | tramo a b"""
 import sys,os; sys.path.insert(0,'scripts'); import comp as A; from comp import *; import p2_plan as Q; from p2_plan import *; from foco import disco,coc,aplica; from luz import rayos,etalona
 D2=f"{R0}/cache/{'p2q' if os.environ.get('PQ') else 'p2'}/"; _k=OrderedDict()
+def shake(t,amp=3.,seed=0.):
+    """Camara en mano suave: solo oscilaciones lentas, nunca saltos entre cuadros."""
+    g=lambda s:sum(a*math.sin(t*w+s*p) for a,w,p in((1,1.13,1.7),(.6,2.31,3.1),(.34,4.7,5.3))); return np.array([g(1+seed),.8*g(2.3+seed)])*amp
+def vib(t,a):
+    """Vibracion continua y limitada en frecuencia (la de la parte 1 era ruido por cuadro y se percibia como lag)."""
+    g=lambda s:math.sin(t*9.7+s*1.9)*.5+math.sin(t*14.9+s*4.3)*.32+math.sin(t*19.1+s*2.7)*.16; return np.array([g(1.),g(2.6)])*a
+A.shake=shake; A.vib=vib
 def X(n,sz=None,keep=14):
     if n in _k: _k.move_to_end(n); return _k[n]
     f=D2+n+'.exr'
