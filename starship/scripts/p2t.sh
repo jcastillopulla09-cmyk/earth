@@ -1,0 +1,3 @@
+#!/bin/bash
+# Renderiza los tramos de 30 cuadros indicados que falten. Uso: p2t.sh a b c...
+cd "$(dirname "$0")/.."; for i in "$@"; do f=$(printf "cache/p2v_%04d.mp4" $i); [ -s "$f" ] || python3 scripts/p2_comp.py tramo $i $((i+30)); done; echo "FIN $* $(date -u +%H:%M)"
